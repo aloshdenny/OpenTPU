@@ -1,0 +1,8 @@
+[book]
+title = "OpenTPU: build an AI accelerator from zero"
+authors = ["The OpenTPU Authors"]
+language = "en"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/aloshdenny/OpenTPU"

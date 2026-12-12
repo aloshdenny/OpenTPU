@@ -1,0 +1,100 @@
+# OpenTPU
+
+*as if building a CPU wasn't hard enough!*
+
+OpenTPU is a free, hands-on course in which you build an AI inference accelerator from a single gate up to a chip layout you could send to a fab.
+
+It works like Nand2Tetris, without the videos. Each module has a short chapter, a slide deck and a project. The project gives you stub RTL with `// TODO`s and a test suite. When the tests pass, you have built that part, and the next module builds on top of it.
+
+By the end you will have built:
+
+- a 16-bit CPU
+- an INT8 MAC and a BF16 FMA
+- a systolic array
+- a matrix unit (MXU)
+- a deterministic control core
+- a TPU core with several MXUs
+
+You will also write a compiler that schedules every cycle ahead of time, run an MNIST MLP and a GPT-2 block on your own RTL with results bit-exact against NumPy, and take the design to GDS on SkyWater's open 130 nm process. Small configurations fit on [Tiny Tapeout](https://tinytapeout.com), so you can get real silicon too.
+
+The idea that runs through the whole course: **a chip that does tensor math and makes no decisions of its own.** It has no caches, no branch predictor and no arbitration, and every instruction takes a fixed, known time. The compiler or, increasingly, an AI decides everything before the program runs, so you know the exact cycle count before you launch.
+
+**You need:** to be comfortable with Python. No Verilog or electronics background is assumed.
+
+## Quick start
+
+```bash
+# 1. Install Nix (once): https://nixos.org/download  (or use the devcontainer, below)
+git clone https://github.com/aloshdenny/OpenTPU.git
+cd OpenTPU
+nix develop          # the first run downloads the toolchain, which takes a while
+
+# 2. Check that your bench works
+make check P=00      # simulate the module 00 project
+make harden P=00     # take it all the way to GDS
+make view P=00       # open the layout in KLayout
+```
+
+No Nix? Open the repository in VS Code and choose **Reopen in Container**. The devcontainer has the same tools.
+
+## The course
+
+| Part | Module | You build |
+|---|---|---|
+| 0 · Setup | [00 The bench](projects/00-bench) | A counter, from simulation to GDS |
+| I · How computers compute | 01 Bits, gates and numbers | Adders, plus INT8 and BF16 reference models |
+| | 02 How a CPU works | A 16-bit multi-cycle CPU and its assembler |
+| | 03 The accelerator zoo | A roofline study of GPT-2 across CPU, GPU, TPU, LPU, WSE, IPU, NPU and DPU |
+| II · Determinism | 04 Where non-determinism comes from | Measure it: caches, arbitration, float order |
+| | 05 Moving the scheduler into software | The same kernel on the ladder from out-of-order to fully static |
+| III · The tools | 06 SystemVerilog you can synthesise | A FIFO and a UART, debugged in waveforms |
+| | 07 From RTL to silicon | Harden a block, then find where timing breaks |
+| IV · The accelerator | 08 The MAC and the FMA | INT8 MAC, BF16 FMA |
+| | 09 The PE and the systolic array | A weight-stationary N×N array |
+| | 10 The MXU | Buffers, accumulators, requantisation, with fixed latencies |
+| | 11 A deterministic core | Control CPU + scratchpad + DMA + MXU, running MNIST |
+| | 12 The TPU core | Several MXUs, a vector unit and a GPT-2 block |
+| V · Software and silicon | 13 The compiler | A Python DSL that compiles to a cycle-exact schedule |
+| | 14 Signoff and tape-out | A clean signoff and a Tiny Tapeout submission |
+| | 15 Capstone | FP8, sparsity, a KV-cache engine, a larger array... |
+
+The detailed plan is in [ROADMAP.md](ROADMAP.md). Modules come online in order. Module 00 is ready now.
+
+## How a project works
+
+```
+projects/NN-name/
+├── README.md     the spec: interface, behaviour, timing contract
+├── src/          your files to fill in (look for TODO)
+├── tests/        the cocotb tests: the grader
+├── golden/       the Python reference model (from module 01 onward)
+└── flow/         the LibreLane config to harden it
+```
+
+`make check P=NN` runs the tests. If you are stuck, the complete reference solution for every project is in [`hw/`](hw). You can read it, but try first.
+
+Every project's top level uses the [Tiny Tapeout](https://tinytapeout.com) pin interface (`tt_um_*`: 8 inputs, 8 outputs, 8 bidirectional pins, clock and reset), so anything you build can go on a shuttle.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `make check P=NN` | Run project NN's tests against your `src/` |
+| `make check P=NN IMPL=hw` | Run them against the reference solution |
+| `make waves P=NN` | Open the last simulation's waveform in GTKWave |
+| `make harden P=NN` | RTL to GDS with LibreLane on sky130 |
+| `make view P=NN` | Open the GDS in KLayout |
+| `make slides` | Render the decks in `slides/` to HTML |
+| `make book` | Build the book in `book/` |
+
+## Contributing
+
+Issues and pull requests are welcome, especially fixes to the chapters and new tests. CI runs every project's tests against `hw/` on every push.
+
+## History
+
+OpenTPU continues the open-source work that began in July 2024 as [superfloat](https://github.com/superfloat/superfloat). That repository has moved to the Superfloat organisation, and OpenTPU is now where the open-source line is maintained.
+
+## Licence
+
+Code, RTL and tests: [Apache-2.0](LICENSE). Book and slides: [CC-BY-4.0](LICENSE-CC-BY-4.0). The control CPU's design follows [tiny-gpu](https://github.com/adam-maj/tiny-gpu). See [NOTICE](NOTICE).

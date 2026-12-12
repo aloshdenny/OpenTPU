@@ -1,0 +1,16 @@
+{
+  "DESIGN_NAME": "tt_um_opentpu_bench",
+  "VERILOG_FILES": "dir::../src/*.sv",
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 20,
+  "FP_SIZING": "absolute",
+  "DIE_AREA": [
+    0,
+    0,
+    100,
+    100
+  ],
+  "PL_TARGET_DENSITY_PCT": 60,
+  "RUN_LINTER": true,
+  "MAX_FANOUT_CONSTRAINT": 6
+}

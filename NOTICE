@@ -1,0 +1,19 @@
+OpenTPU
+Copyright 2026 The OpenTPU Authors
+
+Code, RTL, tests and tooling are licensed under the Apache License 2.0 (LICENSE).
+The book (book/) and the slides (slides/) are licensed under the Creative
+Commons Attribution 4.0 International licence (LICENSE-CC-BY-4.0).
+
+Credits
+
+tiny-gpu, by Adam Majmudar (https://github.com/adam-maj/tiny-gpu).
+The OpenTPU control CPU and the SIMT material follow tiny-gpu's design: a
+multi-cycle fetch, decode, request, wait, execute and update loop, with threads
+in lockstep. No tiny-gpu source is included in this repository: every file
+here was written for OpenTPU.
+
+Tools used by this repository, not included in it: LibreLane, Yosys, OpenROAD,
+OpenSTA, Magic, Netgen, KLayout, Icarus Verilog, Verilator, sv2v, cocotb,
+GTKWave, Marp and mdBook, each under its own licence. The SkyWater SKY130 PDK
+(Apache-2.0) is downloaded by ciel at build time.

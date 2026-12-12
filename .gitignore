@@ -1,0 +1,11 @@
+build/
+runs/
+__pycache__/
+*.pyc
+results.xml
+*.fst
+*.vcd
+book/book/
+slides/html/
+result
+.direnv/

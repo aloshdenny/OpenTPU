@@ -1,0 +1,38 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            extra-substituters = https://nix-cache.fossi-foundation.org
+            extra-trusted-public-keys = nix-cache.fossi-foundation.org:3+K59iFwXqKsL7BNu6Guy0v+uTlwsxYQxjspXzqLYQs=
+      - name: every project against the reference solution
+        run: nix develop --accept-flake-config -c make check-all
+      - name: the reference solution also passes on Verilator
+        run: nix develop --accept-flake-config -c make check-all SIM=verilator
+      - name: slides and book build
+        run: nix develop --accept-flake-config -c bash -c "make slides && make book"
+
+  harden:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            extra-substituters = https://nix-cache.fossi-foundation.org
+            extra-trusted-public-keys = nix-cache.fossi-foundation.org:3+K59iFwXqKsL7BNu6Guy0v+uTlwsxYQxjspXzqLYQs=
+      - name: harden module 00 (reference) to GDS
+        run: nix develop --accept-flake-config -c make harden P=00 IMPL=hw
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: harden-00
+          path: build/00-bench/hw/flow/runs/*/final
