@@ -1,0 +1,10 @@
+{
+  "python": ["tests/test_asm.py"],
+  "benches": [
+    {"name": "alu",     "top": "alu",               "tests": "test_cpu"},
+    {"name": "regfile", "top": "regfile",           "tests": "test_cpu"},
+    {"name": "decoder", "top": "decoder",           "tests": "test_cpu"},
+    {"name": "cpu",     "top": "cpu",               "tests": "test_cpu"},
+    {"name": "tt",      "top": "tt_um_opentpu_cpu", "tests": "test_cpu"}
+  ]
+}

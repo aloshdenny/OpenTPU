@@ -9,3 +9,4 @@
 # Part I · How computers compute
 
 - [01 Bits, gates and numbers](01-numbers.md)
+- [02 How a CPU works](02-cpu.md)

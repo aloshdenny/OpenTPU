@@ -19,6 +19,32 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+# Course-wide settings, applied to every flow unless its config sets them.
+#  - The resizer otherwise picks sky130's delay cells (clkdlybuf4s*, dlymetal6s*)
+#    as fanout buffers, and its hold fixing picks the delay gates (dlygate*).
+#    All of them are deliberately slow and weak: chains of them added several
+#    ns to module 02's critical path and broke the slew limit. Without them,
+#    both repairs use ordinary buffers.
+#  - It also leans on the weakest buffers (buf_1, clkbuf_1), whose output slew
+#    breaks the limit at the slow corner once a net is long.
+#  - A fanout limit of 6 (the default is 10) and a 30% slew margin for the
+#    resizer (the default is 20) keep every net's slew inside the limit at the
+#    slow, high-parasitic corner. That repair runs after placement, on
+#    estimated wires. Clock-tree leaf buffers drive more than 6 flip-flops by
+#    design, so the report counts them as fanout violations: those are advisory.
+#  - A flow's own EXTRA_EXCLUDED_CELLS are added to the list below.
+DEFAULTS = {
+    "MAX_FANOUT_CONSTRAINT": 6,
+    "DESIGN_REPAIR_MAX_SLEW_PCT": 30,
+    "EXTRA_EXCLUDED_CELLS": [
+        "sky130_fd_sc_hd__clkdlybuf4s*",
+        "sky130_fd_sc_hd__dlymetal6s*",
+        "sky130_fd_sc_hd__dlygate4sd*",
+        "sky130_fd_sc_hd__buf_1",
+        "sky130_fd_sc_hd__clkbuf_1",
+    ],
+}
+
 
 def project_dir(number: str) -> Path:
     matches = sorted((ROOT / "projects").glob(f"{int(number):02d}-*"))
@@ -49,6 +75,8 @@ def report(run: Path) -> None:
         ("worst hold slack (ns)", "timing__hold__ws"),
         ("total power (W)", "power__total"),
         ("max slew violations", "design__max_slew_violation__count"),
+        ("max cap violations", "design__max_cap_violation__count"),
+        ("max fanout (advisory)", "design__max_fanout_violation__count"),
         ("DRC errors (Magic)", "magic__drc_error__count"),
         ("DRC errors (KLayout)", "klayout__drc_error__count"),
         ("LVS errors", "design__lvs_error__count"),
@@ -103,7 +131,11 @@ def main() -> int:
             sys.exit(f"no GDS in {run}/final/gds")
         return subprocess.call(["klayout", str(gds[0])])
 
-    cfg = json.loads((proj / "flow" / f"{flow}.json").read_text())
+    own = json.loads((proj / "flow" / f"{flow}.json").read_text())
+    cfg = dict(DEFAULTS)
+    cfg.update(own)
+    # A flow's own excluded cells add to the course-wide ones.
+    cfg["EXTRA_EXCLUDED_CELLS"] = DEFAULTS["EXTRA_EXCLUDED_CELLS"] + own.get("EXTRA_EXCLUDED_CELLS", [])
     src_dir = proj / "src" if args.impl == "src" else ROOT / "hw" / proj.name
     cfg["VERILOG_FILES"] = [
         str(p) for p in sorted(src_dir.glob("*.sv")) + sorted(src_dir.glob("*.v"))
