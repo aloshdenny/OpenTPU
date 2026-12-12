@@ -1,0 +1,11 @@
+{
+  "DESIGN_NAME": "adder_bench",
+  "VERILOG_FILES": "dir::../src/*.sv",
+  "SYNTH_PARAMETERS": ["N=32", "KIND=0"],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 10,
+  "FP_SIZING": "absolute",
+  "DIE_AREA": [0, 0, 160, 160],
+  "PL_TARGET_DENSITY_PCT": 55,
+  "MAX_FANOUT_CONSTRAINT": 6
+}

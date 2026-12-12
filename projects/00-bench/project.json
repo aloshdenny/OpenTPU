@@ -1,4 +1,5 @@
 {
-  "top": "tt_um_opentpu_bench",
-  "tests": "test_bench"
+  "benches": [
+    {"name": "counter", "top": "tt_um_opentpu_bench", "tests": "test_bench"}
+  ]
 }

@@ -1,0 +1,11 @@
+{
+  "python": ["tests/test_formats.py"],
+  "benches": [
+    {"name": "full_adder", "top": "full_adder",          "tests": "test_adders"},
+    {"name": "rca4",       "top": "rca",                 "tests": "test_adders", "parameters": {"N": 4}},
+    {"name": "rca32",      "top": "rca",                 "tests": "test_adders", "parameters": {"N": 32}},
+    {"name": "cla4",       "top": "cla",                 "tests": "test_adders", "parameters": {"N": 4}},
+    {"name": "cla32",      "top": "cla",                 "tests": "test_adders", "parameters": {"N": 32}},
+    {"name": "tt",         "top": "tt_um_opentpu_adder", "tests": "test_adders"}
+  ]
+}

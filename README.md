@@ -42,7 +42,7 @@ No Nix? Open the repository in VS Code and choose **Reopen in Container**. The d
 | Part | Module | You build |
 |---|---|---|
 | 0 · Setup | [00 The bench](projects/00-bench) | A counter, from simulation to GDS |
-| I · How computers compute | 01 Bits, gates and numbers | Adders, plus INT8 and BF16 reference models |
+| I · How computers compute | [01 Bits, gates and numbers](projects/01-numbers) | Adders, plus INT8 and BF16 reference models |
 | | 02 How a CPU works | A 16-bit multi-cycle CPU and its assembler |
 | | 03 The accelerator zoo | A roofline study of GPT-2 across CPU, GPU, TPU, LPU, WSE, IPU, NPU and DPU |
 | II · Determinism | 04 Where non-determinism comes from | Measure it: caches, arbitration, float order |
@@ -58,7 +58,7 @@ No Nix? Open the repository in VS Code and choose **Reopen in Container**. The d
 | | 14 Signoff and tape-out | A clean signoff and a Tiny Tapeout submission |
 | | 15 Capstone | FP8, sparsity, a KV-cache engine, a larger array... |
 
-The detailed plan is in [ROADMAP.md](ROADMAP.md). Modules come online in order. Module 00 is ready now.
+The detailed plan is in [ROADMAP.md](ROADMAP.md). Modules come online in order. Modules 00 and 01 are ready now.
 
 ## How a project works
 
