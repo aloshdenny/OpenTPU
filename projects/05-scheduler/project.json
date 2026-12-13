@@ -1,0 +1,3 @@
+{
+  "python": ["tests/test_ladder.py"]
+}

@@ -46,7 +46,7 @@ No Nix? Open the repository in VS Code and choose **Reopen in Container**. The d
 | | [02 How a CPU works](projects/02-cpu) | A 16-bit multi-cycle CPU and its assembler |
 | | [03 The accelerator zoo](projects/03-zoo) | A roofline study of GPT-2 on a CPU, a TPU and a GPU, and a tour of the rest |
 | II · Determinism | [04 Where non-determinism comes from](projects/04-nondeterminism) | A cache that makes timing depend on history, and FP32 sums in many orders |
-| | 05 Moving the scheduler into software | The same kernel on the ladder from out-of-order to fully static |
+| | [05 Moving the scheduler into software](projects/05-scheduler) | One dot product on an in-order CPU, a VLIW and a timetable machine |
 | III · The tools | 06 SystemVerilog you can synthesise | A FIFO and a UART, debugged in waveforms |
 | | 07 From RTL to silicon | Harden a block, then find where timing breaks |
 | IV · The accelerator | 08 The MAC and the FMA | INT8 MAC, BF16 FMA |
@@ -58,7 +58,7 @@ No Nix? Open the repository in VS Code and choose **Reopen in Container**. The d
 | | 14 Signoff and tape-out | A clean signoff and a Tiny Tapeout submission |
 | | 15 Capstone | FP8, sparsity, a KV-cache engine, a larger array... |
 
-The detailed plan is in [ROADMAP.md](ROADMAP.md). Modules come online in order. Modules 00 to 04 are ready now.
+The detailed plan is in [ROADMAP.md](ROADMAP.md). Modules come online in order. Modules 00 to 05 are ready now.
 
 ## How a project works
 
