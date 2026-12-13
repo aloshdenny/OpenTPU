@@ -69,7 +69,7 @@ Five parts, 16 modules. The sizes are estimates for a motivated learner.
   - **NPU:** mobile and laptop inference blocks such as Apple's ANE and Qualcomm Hexagon.
   - **DPU:** two meanings. One is the network and storage offload part, BlueField-style. The other is the FPGA DL overlay, Vitis AI-style.
   - **Neuromorphic and in-memory compute,** briefly.
-- Project: no RTL. A notebook that computes FLOPs, bytes and arithmetic intensity for one GPT-2 layer, places it on the roofline of three example chips, and decides which one should run prefill and which one decode.
+- Project: no RTL. A Python roofline model that computes operations, bytes and arithmetic intensity for one GPT-2 layer, places it on the roofline of three real chips (Haswell, TPU v1, H100), and decides which one should run prefill and which one decode.
 
 ### Part II: Determinism
 
