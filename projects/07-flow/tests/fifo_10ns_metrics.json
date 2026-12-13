@@ -1,0 +1,18 @@
+{
+  "design__instance__count__stdcell": 1963,
+  "design__instance__count__class:sequential_cell": 273,
+  "design__instance__area__stdcell": 16498.3,
+  "design__die__area": 34619.4,
+  "timing__setup__ws": 1.7182722397939691,
+  "timing__hold__ws": 0.11521239843818261,
+  "power__total": 0.004242788068950176,
+  "design__max_slew_violation__count": 0,
+  "design__max_cap_violation__count": 0,
+  "magic__drc_error__count": 0,
+  "klayout__drc_error__count": 0,
+  "design__lvs_error__count": 0,
+  "route__drc_errors": 0,
+  "timing__setup__ws__corner:nom_ss_100C_1v60": 1.8193984611642309,
+  "design__instance__count__hold_buffer": 521,
+  "route__wirelength": 34160
+}

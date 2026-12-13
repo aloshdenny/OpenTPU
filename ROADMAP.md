@@ -101,7 +101,7 @@ Five parts, 16 modules. The sizes are estimates for a motivated learner.
 **07. From RTL to silicon** (2 evenings)
 - The flow, step by step: Yosys synthesis, then the floorplan, placement, CTS and routing in OpenROAD, then STA in OpenSTA, then DRC and LVS in Magic, KLayout and Netgen, and finally the GDS.
 - PDKs (sky130 and gf180) and standard cells. How to read slack, area, utilisation and power reports. LibreLane configs and what each knob does. Nix and why pinned toolchains matter.
-- Project: harden the module 06 FIFO, then sweep the clock period and utilisation to find the edge where timing breaks. Open the GDS in KLayout and find the flip-flops.
+- Project: harden the module 06 FIFO (16 × 16 bits) and read every report. Write `ppa.py`, which reads a run's metrics, decides whether it signs off at every corner, bisects for the fastest clock and counts cells in a netlist. Then sweep the clock period and utilisation to find the edge where timing breaks. Open the GDS in KLayout and find the flip-flops.
 
 ### Part IV: Building the accelerator
 

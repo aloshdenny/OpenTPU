@@ -7,9 +7,12 @@
     python3 tools/harden.py 01 --flow cla32       # a project with several flows
     python3 tools/harden.py 00 --view             # open the latest GDS in KLayout
     python3 tools/harden.py 00 --report           # PPA of the latest run
+    python3 tools/harden.py 07 --set CLOCK_PERIOD=4 --tag p4   # override a knob
 
 Each JSON file in a project's flow/ folder is one flow. Runs land in
-build/NN-name/<impl>/flow-<name>/runs/.
+build/NN-name/<impl>/flow-<name>[-<tag>]/runs/. A flow may list "uses":
+RTL files from earlier modules' reference solutions, as globs from the
+repository root (module 07 hardens module 06's FIFO this way).
 """
 import argparse
 import json
@@ -100,6 +103,50 @@ def report(run: Path) -> None:
                   f"({sm.get('design__instance__count', '?')} cells)")
 
 
+def pick_flow(proj: Path, flow):
+    flows = sorted(p.stem for p in (proj / "flow").glob("*.json"))
+    if flow:
+        if flow not in flows:
+            sys.exit(f"no flow {flow!r} in {proj / 'flow'}: choose from {', '.join(flows)}")
+        return flow
+    if len(flows) == 1:
+        return flows[0]
+    sys.exit(f"{proj.name} has several flows; pick one with FLOW=...: {', '.join(flows)}")
+
+
+def flow_dir_for(proj: Path, impl: str, flow: str, tag=None) -> Path:
+    return ROOT / "build" / proj.name / impl / (f"flow-{flow}" + (f"-{tag}" if tag else ""))
+
+
+def run_flow(project: str, impl="src", flow=None, overrides=None, tag=None, quiet=False):
+    """Harden one flow, with any config keys in overrides replaced.
+    Returns (exit code, the run's folder or None)."""
+    proj = project_dir(project)
+    flow = pick_flow(proj, flow)
+    flow_dir = flow_dir_for(proj, impl, flow, tag)
+    own = json.loads((proj / "flow" / f"{flow}.json").read_text())
+    own.update(overrides or {})
+    uses = own.pop("uses", [])
+    cfg = dict(DEFAULTS)
+    cfg.update(own)
+    # A flow's own excluded cells add to the course-wide ones.
+    cfg["EXTRA_EXCLUDED_CELLS"] = DEFAULTS["EXTRA_EXCLUDED_CELLS"] + own.get("EXTRA_EXCLUDED_CELLS", [])
+    src_dir = proj / "src" if impl == "src" else ROOT / "hw" / proj.name
+    files = sorted(src_dir.glob("*.sv")) + sorted(src_dir.glob("*.v"))
+    for pattern in uses:
+        files += sorted(ROOT.glob(pattern))
+    if not files:
+        sys.exit(f"no RTL to harden in {src_dir}")
+    cfg["VERILOG_FILES"] = [str(p) for p in files]
+    flow_dir.mkdir(parents=True, exist_ok=True)
+    (flow_dir / "config.json").write_text(json.dumps(cfg, indent=2))
+    out = subprocess.DEVNULL if quiet else None
+    code = subprocess.call([sys.executable, "-m", "librelane", "config.json"], cwd=flow_dir,
+                           stdout=out, stderr=out)
+    runs = sorted((flow_dir / "runs").glob("*"), key=lambda p: p.stat().st_mtime)
+    return code, (runs[-1] if runs else None)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("project")
@@ -107,22 +154,16 @@ def main() -> int:
     ap.add_argument("--flow", help="which flow/<name>.json (needed when there are several)")
     ap.add_argument("--view", action="store_true", help="open the latest GDS in KLayout")
     ap.add_argument("--report", action="store_true", help="print the latest run's PPA")
+    ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                    help="override a config key for this run (the value is read as JSON)")
+    ap.add_argument("--tag", help="keep this run apart: build/.../flow-<name>-<tag>")
     args = ap.parse_args()
 
     proj = project_dir(args.project)
-    flows = sorted(p.stem for p in (proj / "flow").glob("*.json"))
-    if args.flow:
-        if args.flow not in flows:
-            sys.exit(f"no flow {args.flow!r} in {proj / 'flow'}: choose from {', '.join(flows)}")
-        flow = args.flow
-    elif len(flows) == 1:
-        flow = flows[0]
-    else:
-        sys.exit(f"{proj.name} has several flows; pick one with FLOW=...: {', '.join(flows)}")
-    flow_dir = ROOT / "build" / proj.name / args.impl / f"flow-{flow}"
+    flow = pick_flow(proj, args.flow)
 
     if args.view or args.report:
-        run = latest_run(flow_dir)
+        run = latest_run(flow_dir_for(proj, args.impl, flow, args.tag))
         if args.report:
             report(run)
             return 0
@@ -131,21 +172,16 @@ def main() -> int:
             sys.exit(f"no GDS in {run}/final/gds")
         return subprocess.call(["klayout", str(gds[0])])
 
-    own = json.loads((proj / "flow" / f"{flow}.json").read_text())
-    cfg = dict(DEFAULTS)
-    cfg.update(own)
-    # A flow's own excluded cells add to the course-wide ones.
-    cfg["EXTRA_EXCLUDED_CELLS"] = DEFAULTS["EXTRA_EXCLUDED_CELLS"] + own.get("EXTRA_EXCLUDED_CELLS", [])
-    src_dir = proj / "src" if args.impl == "src" else ROOT / "hw" / proj.name
-    cfg["VERILOG_FILES"] = [
-        str(p) for p in sorted(src_dir.glob("*.sv")) + sorted(src_dir.glob("*.v"))
-    ]
-    flow_dir.mkdir(parents=True, exist_ok=True)
-    (flow_dir / "config.json").write_text(json.dumps(cfg, indent=2))
-
-    code = subprocess.call([sys.executable, "-m", "librelane", "config.json"], cwd=flow_dir)
-    if code == 0:
-        report(latest_run(flow_dir))
+    overrides = {}
+    for item in args.set:
+        key, _, value = item.partition("=")
+        try:
+            overrides[key] = json.loads(value)
+        except json.JSONDecodeError:
+            overrides[key] = value
+    code, run = run_flow(args.project, args.impl, flow, overrides, args.tag)
+    if code == 0 and run:
+        report(run)
     return code
 
 

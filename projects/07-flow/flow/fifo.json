@@ -1,0 +1,10 @@
+{
+  "DESIGN_NAME": "fifo",
+  "uses": ["hw/06-sv/fifo.sv"],
+  "SYNTH_PARAMETERS": ["WIDTH=16", "DEPTH=16"],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 10,
+  "FP_SIZING": "relative",
+  "FP_CORE_UTIL": 40,
+  "PL_TARGET_DENSITY_PCT": 50
+}

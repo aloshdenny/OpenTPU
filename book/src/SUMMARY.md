@@ -20,3 +20,4 @@
 # Part III · The tools
 
 - [06 SystemVerilog you can synthesise](06-sv.md)
+- [07 From RTL to silicon](07-flow.md)
