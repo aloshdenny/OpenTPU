@@ -96,7 +96,7 @@ Five parts, 16 modules. The sizes are estimates for a motivated learner.
 **06. SystemVerilog you can synthesise** (2 evenings)
 - The synthesisable subset: modules, `always_ff` and `always_comb`, blocking vs non-blocking, FSMs, parameters and generate. The traps: latches, multi-driven nets and X propagation.
 - Simulators: Icarus vs Verilator (event-driven vs compiled), cocotb for Python testbenches, and waveforms in GTKWave and Surfer.
-- Project: a parameterised FIFO and a UART TX with cocotb tests. The learner breaks them on purpose and finds each bug in the waveform.
+- Project: a parameterised FIFO and a UART TX with cocotb tests, plus style checks (Verilator lint and Yosys synthesis) that fail on latches, multiple drivers and width bugs. Then a bug hunt: five copies of the design, each with one classic bug (blocking assignments, a latch, a counter one bit short, a missing reset, an off-by-one), found in the waveforms on both simulators.
 
 **07. From RTL to silicon** (2 evenings)
 - The flow, step by step: Yosys synthesis, then the floorplan, placement, CTS and routing in OpenROAD, then STA in OpenSTA, then DRC and LVS in Magic, KLayout and Netgen, and finally the GDS.

@@ -16,3 +16,7 @@
 
 - [04 Where non-determinism comes from](04-nondeterminism.md)
 - [05 Moving the scheduler into software](05-scheduler.md)
+
+# Part III · The tools
+
+- [06 SystemVerilog you can synthesise](06-sv.md)

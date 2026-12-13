@@ -1,0 +1,10 @@
+{
+  "python": ["tests/test_style.py"],
+  "benches": [
+    {"name": "fifo",   "top": "fifo",               "tests": "test_rtl", "parameters": {"WIDTH": 8, "DEPTH": 4}},
+    {"name": "fifo16", "top": "fifo",               "tests": "test_rtl", "parameters": {"WIDTH": 12, "DEPTH": 16}},
+    {"name": "uart",   "top": "uart_tx",            "tests": "test_rtl", "parameters": {"CLKS_PER_BIT": 4}},
+    {"name": "uart7",  "top": "uart_tx",            "tests": "test_rtl", "parameters": {"CLKS_PER_BIT": 7}},
+    {"name": "tt",     "top": "tt_um_opentpu_uart", "tests": "test_rtl", "parameters": {"CLKS_PER_BIT": 8}}
+  ]
+}

@@ -4,6 +4,7 @@
 
     python3 tools/check.py 01            # your code
     python3 tools/check.py 01 --impl hw  # the reference solution
+    python3 tools/check.py 06 --impl bugs/1   # any folder inside the project
 
 A project's project.json lists what to run:
 
@@ -107,7 +108,9 @@ def run_bench(proj: Path, impl_dir: Path, build: Path, bench: dict, sim: str, wa
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("project")
-    ap.add_argument("--impl", choices=["src", "hw"], default="src")
+    ap.add_argument("--impl", default="src",
+                    help="src (yours), hw (the reference), or a folder inside the "
+                         "project, such as bugs/1")
     ap.add_argument("--sim", choices=["icarus", "verilator"], default="icarus")
     ap.add_argument("--waves", action="store_true")
     ap.add_argument("--bench", help="run only this bench")
@@ -115,7 +118,12 @@ def main() -> int:
 
     proj = project_dir(args.project)
     meta = json.loads((proj / "project.json").read_text())
-    impl_dir = proj / "src" if args.impl == "src" else ROOT / "hw" / proj.name
+    if args.impl == "hw":
+        impl_dir = ROOT / "hw" / proj.name
+    else:
+        impl_dir = proj / args.impl
+        if not impl_dir.is_dir():
+            sys.exit(f"no folder {args.impl} in {proj.relative_to(ROOT)}")
     build_root = ROOT / "build" / proj.name / args.impl
 
     summary = []  # (label, total, failed)
