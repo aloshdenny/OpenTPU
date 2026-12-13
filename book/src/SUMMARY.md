@@ -21,3 +21,7 @@
 
 - [06 SystemVerilog you can synthesise](06-sv.md)
 - [07 From RTL to silicon](07-flow.md)
+
+# Part IV · Building the accelerator
+
+- [08 The MAC and the FMA](08-mac.md)

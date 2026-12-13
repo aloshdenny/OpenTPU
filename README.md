@@ -49,7 +49,7 @@ No Nix? Open the repository in VS Code and choose **Reopen in Container**. The d
 | | [05 Moving the scheduler into software](projects/05-scheduler) | One dot product on an in-order CPU, a VLIW and a timetable machine |
 | III · The tools | [06 SystemVerilog you can synthesise](projects/06-sv) | A FIFO and a UART transmitter, lint- and synthesis-clean, and a five-bug hunt in the waveforms |
 | | [07 From RTL to silicon](projects/07-flow) | Every step of the flow and its reports, then sweep the clock and the utilisation until the FIFO breaks |
-| IV · The accelerator | 08 The MAC and the FMA | INT8 MAC, BF16 FMA |
+| IV · The accelerator | [08 The MAC and the FMA](projects/08-mac) | Array, Booth and the synthesiser's multipliers in an INT8 MAC, and a BF16 FMA, all bit-exact and hardened |
 | | 09 The PE and the systolic array | A weight-stationary N×N array |
 | | 10 The MXU | Buffers, accumulators, requantisation, with fixed latencies |
 | | 11 A deterministic core | Control CPU + scratchpad + DMA + MXU, running MNIST |
@@ -58,7 +58,7 @@ No Nix? Open the repository in VS Code and choose **Reopen in Container**. The d
 | | 14 Signoff and tape-out | A clean signoff and a Tiny Tapeout submission |
 | | 15 Capstone | FP8, sparsity, a KV-cache engine, a larger array... |
 
-The detailed plan is in [ROADMAP.md](ROADMAP.md). Modules come online in order. Modules 00 to 07 are ready now.
+The detailed plan is in [ROADMAP.md](ROADMAP.md). Modules come online in order. Modules 00 to 08 are ready now.
 
 ## How a project works
 

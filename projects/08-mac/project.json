@@ -1,0 +1,13 @@
+{
+  "python": ["tests/test_style.py"],
+  "benches": [
+    {"name": "mul_array",  "top": "mul8_array", "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv"]},
+    {"name": "mul_booth",  "top": "mul8_booth", "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv"]},
+    {"name": "mac",        "top": "mac_int8",   "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv"]},
+    {"name": "mac_array",  "top": "mac_int8",   "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv"], "parameters": {"KIND": 1}},
+    {"name": "mac_booth",  "top": "mac_int8",   "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv"], "parameters": {"KIND": 2}},
+    {"name": "mac16",      "top": "mac_int8",   "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv"], "parameters": {"ACC_W": 16}},
+    {"name": "mac16_wrap", "top": "mac_int8",   "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv"], "parameters": {"ACC_W": 16, "SATURATE": 0}},
+    {"name": "fma",        "top": "fma_bf16",   "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv"]}
+  ]
+}

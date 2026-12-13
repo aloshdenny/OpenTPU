@@ -1,0 +1,14 @@
+{
+  "DESIGN_NAME": "mac_bench",
+  "uses": [
+    "hw/01-numbers/full_adder.sv"
+  ],
+  "SYNTH_PARAMETERS": [
+    "KIND=0"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 15.5,
+  "FP_SIZING": "relative",
+  "FP_CORE_UTIL": 40,
+  "PL_TARGET_DENSITY_PCT": 50
+}

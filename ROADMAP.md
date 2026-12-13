@@ -110,7 +110,7 @@ From here on every module produces a block that the next module instantiates.
 **08. The MAC and the FMA** (2 to 3 evenings)
 - An INT8×INT8 multiplier with INT32 accumulation: array multipliers, Booth encoding and Wallace/CSA trees. How wide the accumulator must be (the overflow maths), and saturation.
 - Then a BF16 FMA: alignment, normalisation and round-to-nearest-even.
-- Project: `mac_int8.sv` and `fma_bf16.sv`, both bit-exact against the golden models over random and corner cases (`±0`, denormals flushed, max values, ties). Harden both and compare area and Fmax.
+- Project: an array multiplier (Baugh-Wooley, module 01's full adders), a radix-4 Booth multiplier with a carry-save tree, `mac_int8.sv` able to use either or the synthesiser's own `*`, with saturation or wrap-around, and `fma_bf16.sv`. All bit-exact against the golden models: every INT8 product, and about 70,000 FMA cases aimed at the corners (`±0`, denormals flushed, max values, infinities, NaNs), cancellation and exact ties. Harden all of them and compare area and Fmax.
 
 **09. The processing element and the systolic array** (3 evenings)
 - How a PE moves data. Weight-stationary, output-stationary and row-stationary dataflows. The input skew and the output deskew. Reading a systolic array in GTKWave.
