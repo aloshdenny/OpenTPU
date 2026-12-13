@@ -1,0 +1,12 @@
+{
+  "python": ["tests/test_floats.py"],
+  "benches": [
+    {"name": "cache",   "top": "cache",      "tests": "test_cache", "parameters": {"LINES": 4}},
+    {"name": "nocache", "top": "cached_cpu", "tests": "test_cache", "parameters": {"CACHE": 0},
+     "uses": ["hw/02-cpu/cpu.sv", "hw/02-cpu/decoder.sv", "hw/02-cpu/alu.sv", "hw/02-cpu/regfile.sv"]},
+    {"name": "cache8",  "top": "cached_cpu", "tests": "test_cache", "parameters": {"CACHE": 1, "LINES": 8},
+     "uses": ["hw/02-cpu/cpu.sv", "hw/02-cpu/decoder.sv", "hw/02-cpu/alu.sv", "hw/02-cpu/regfile.sv"]},
+    {"name": "cache16", "top": "cached_cpu", "tests": "test_cache", "parameters": {"CACHE": 1, "LINES": 16},
+     "uses": ["hw/02-cpu/cpu.sv", "hw/02-cpu/decoder.sv", "hw/02-cpu/alu.sv", "hw/02-cpu/regfile.sv"]}
+  ]
+}

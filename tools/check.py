@@ -18,7 +18,8 @@ A project's project.json lists what to run:
 Python tests import your modules from the implementation folder, which is
 put first on sys.path and passed in OPENTPU_IMPL_DIR. Every bench compiles all
 .sv and .v files of that folder and tells its tests which bench it is through
-OPENTPU_BENCH.
+OPENTPU_BENCH. A bench's "uses" adds files from earlier modules' reference
+solutions, as globs from the repository root, such as "hw/02-cpu/cpu.sv".
 """
 import argparse
 import json
@@ -73,6 +74,9 @@ def run_bench(proj: Path, impl_dir: Path, build: Path, bench: dict, sim: str, wa
     sources = sorted(impl_dir.glob("*.sv")) + sorted(impl_dir.glob("*.v"))
     if not sources:
         return 0, [f"no .sv or .v files in {impl_dir}"]
+    # Files from earlier modules' reference solutions, e.g. "hw/02-cpu/cpu.sv".
+    for pattern in bench.get("uses", []):
+        sources += sorted(ROOT.glob(pattern))
     runner = get_runner(sim)
     build_args = ["-g2012"] if sim == "icarus" else ["--timing", "-Wno-fatal"]
     try:

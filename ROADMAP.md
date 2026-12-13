@@ -77,7 +77,7 @@ Five parts, 16 modules. The sizes are estimates for a motivated learner.
 - Timing non-determinism comes from caches, DRAM refresh, arbitration, branch predictors, OoO execution, interrupts and contention.
 - Numerical non-determinism comes from float reassociation, atomics and split-K reductions run in a different order.
 - Why this matters for inference: latency SLAs, real-time systems such as trading, autonomy and robotics, bit-exact reproducibility, and certification.
-- Project: run the module 02 CPU with a cache added and then without it, and plot the spread in cycle counts. Then sum the same FP32 vector in two orders and show the results differ.
+- Project: write a direct-mapped cache for the module 02 CPU, run the same dot product with and without it after 1,000 different programs, and histogram the spread in cycle counts. Then sum the same FP32 vector sequentially, as a tree, split-K and in atomic orders, and count the different results (INT8 sums are the control: one answer in any order).
 
 **05. Moving the scheduler from hardware into software** (2 evenings). This is the core idea of the course.
 - A ladder, each rung taking a decision away from the hardware and handing it to the compiler:
