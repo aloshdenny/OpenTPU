@@ -115,7 +115,7 @@ From here on every module produces a block that the next module instantiates.
 **09. The processing element and the systolic array** (3 evenings)
 - How a PE moves data. Weight-stationary, output-stationary and row-stationary dataflows. The input skew and the output deskew. Reading a systolic array in GTKWave.
 - An alternative is the dot-product block (a reduction tree instead of a wavefront), with its latency and area trade-offs.
-- Project: `pe.sv`, then `systolic_array #(N)` tested at 4×4 and 8×8. A cocotb test streams matrices through and checks them against NumPy. Harden the 4×4 array and report MACs/mm² and MACs/cycle.
+- Project: `pe.sv`, `skew.sv`, then `systolic_array #(N)` tested at 4×4 and 8×8, and `dot_array #(N)` with the same ports. A cocotb test streams matrices through, tiles a larger matmul, and checks everything against NumPy. Harden both 4×4 arrays and report MACs/mm² and MACs/cycle.
 
 **10. The MXU** (3 evenings)
 - The array plus a weight buffer, an activation buffer and accumulator SRAM (flops at first, then an OpenRAM or DFFRAM macro), and a control FSM.

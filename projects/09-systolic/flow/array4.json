@@ -1,0 +1,24 @@
+{
+  "DESIGN_NAME": "array_bench",
+  "uses": [
+    "hw/01-numbers/full_adder.sv",
+    "hw/08-mac/csa.sv",
+    "hw/08-mac/mul8_array.sv",
+    "hw/08-mac/mul8_booth.sv"
+  ],
+  "SYNTH_PARAMETERS": [
+    "N=4",
+    "KIND=0",
+    "DOT=0"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 14,
+  "FP_SIZING": "relative",
+  "FP_CORE_UTIL": 40,
+  "PL_TARGET_DENSITY_PCT": 50,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 50,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 50,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 50,
+  "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 50,
+  "CTS_DISTANCE_BETWEEN_BUFFERS": 100
+}

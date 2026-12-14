@@ -1,0 +1,15 @@
+{
+  "python": ["tests/test_model.py", "tests/test_style.py"],
+  "benches": [
+    {"name": "pe",           "top": "pe",             "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv", "hw/08-mac/mul8_*.sv", "hw/08-mac/csa.sv"]},
+    {"name": "pe_booth",     "top": "pe",             "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv", "hw/08-mac/mul8_*.sv", "hw/08-mac/csa.sv"], "parameters": {"KIND": 2}},
+    {"name": "pe16",         "top": "pe",             "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv", "hw/08-mac/mul8_*.sv", "hw/08-mac/csa.sv"], "parameters": {"ACC_W": 16}},
+    {"name": "skew",         "top": "skew",           "tests": "test_rtl", "parameters": {"N": 4, "W": 8, "REVERSE": 0}},
+    {"name": "deskew",       "top": "skew",           "tests": "test_rtl", "parameters": {"N": 5, "W": 12, "REVERSE": 1}},
+    {"name": "array4",       "top": "systolic_array", "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv", "hw/08-mac/mul8_*.sv", "hw/08-mac/csa.sv"], "parameters": {"N": 4}},
+    {"name": "array8",       "top": "systolic_array", "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv", "hw/08-mac/mul8_*.sv", "hw/08-mac/csa.sv"], "parameters": {"N": 8}},
+    {"name": "array4_booth", "top": "systolic_array", "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv", "hw/08-mac/mul8_*.sv", "hw/08-mac/csa.sv"], "parameters": {"N": 4, "KIND": 2}},
+    {"name": "dot4",         "top": "dot_array",      "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv", "hw/08-mac/mul8_*.sv", "hw/08-mac/csa.sv"], "parameters": {"N": 4}},
+    {"name": "dot8",         "top": "dot_array",      "tests": "test_rtl", "uses": ["hw/01-numbers/full_adder.sv", "hw/08-mac/mul8_*.sv", "hw/08-mac/csa.sv"], "parameters": {"N": 8}}
+  ]
+}
