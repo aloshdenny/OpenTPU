@@ -1,0 +1,12 @@
+{
+  "python": ["tests/test_model.py", "tests/test_style.py"],
+  "benches": [
+    {"name": "pe_db",   "top": "pe_db",    "tests": "test_rtl"},
+    {"name": "array4",  "top": "array_db", "tests": "test_rtl", "uses": ["hw/09-systolic/skew.sv"], "parameters": {"N": 4}},
+    {"name": "array8",  "top": "array_db", "tests": "test_rtl", "uses": ["hw/09-systolic/skew.sv"], "parameters": {"N": 8}},
+    {"name": "requant", "top": "requant",  "tests": "test_rtl"},
+    {"name": "act",     "top": "act_lut",  "tests": "test_rtl"},
+    {"name": "mxu4",    "top": "mxu",      "tests": "test_rtl", "uses": ["hw/09-systolic/skew.sv"], "parameters": {"N": 4, "WD": 64, "AD": 64, "CD": 64}},
+    {"name": "mxu8",    "top": "mxu",      "tests": "test_rtl", "uses": ["hw/09-systolic/skew.sv"], "parameters": {"N": 8}}
+  ]
+}

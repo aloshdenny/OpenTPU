@@ -35,7 +35,11 @@
               haskellPackages.sv2v
               marp-cli
               mdbook
-            ];
+              perl # Verilator's scripts need it; not every Linux has it
+            ]
+            # Verilator compiles C++. macOS gets a compiler from Xcode; a bare Linux
+            # machine has none, so bring one.
+            ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ gcc ];
             extra-python-packages =
               ps: with ps; [
                 cocotb

@@ -1,0 +1,15 @@
+# Which side of the die each port sits on. Without this file the pins are
+# spread around the edge, and the clock pin can land in a corner, 950 um
+# of wire from the root of the clock tree in the middle: too slow an edge
+# at the slow corner. Alone on the west side, it sits in the middle of it.
+#W
+clk
+#N
+rst
+instr.*
+wr_.*
+#E
+rd_.*
+#S
+busy
+err

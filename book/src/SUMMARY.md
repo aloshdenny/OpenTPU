@@ -26,3 +26,4 @@
 
 - [08 The MAC and the FMA](08-mac.md)
 - [09 The PE and the systolic array](09-systolic.md)
+- [10 The MXU](10-mxu.md)

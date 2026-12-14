@@ -12,7 +12,9 @@
 Each JSON file in a project's flow/ folder is one flow. Runs land in
 build/NN-name/<impl>/flow-<name>[-<tag>]/runs/. A flow may list "uses":
 RTL files from earlier modules' reference solutions, as globs from the
-repository root (module 07 hardens module 06's FIFO this way).
+repository root (module 07 hardens module 06's FIFO this way). A flow may
+also name "pins": a LibreLane pin-order file in its flow/ folder, which
+fixes the side each port sits on (module 10 puts the clock alone on one side).
 """
 import argparse
 import json
@@ -127,6 +129,9 @@ def run_flow(project: str, impl="src", flow=None, overrides=None, tag=None, quie
     own = json.loads((proj / "flow" / f"{flow}.json").read_text())
     own.update(overrides or {})
     uses = own.pop("uses", [])
+    pins = own.pop("pins", None)
+    if pins:
+        own["IO_PIN_ORDER_CFG"] = str(proj / "flow" / pins)
     cfg = dict(DEFAULTS)
     cfg.update(own)
     # A flow's own excluded cells add to the course-wide ones.

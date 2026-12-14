@@ -121,7 +121,7 @@ From here on every module produces a block that the next module instantiates.
 - The array plus a weight buffer, an activation buffer and accumulator SRAM (flops at first, then an OpenRAM or DFFRAM macro), and a control FSM.
 - MXU instructions: `LOAD_W`, `MATMUL`, `ACC`, `POP`. Requantisation (scale, shift, round and saturate back to INT8) and an activation unit (ReLU, plus GELU and SiLU through a small LUT).
 - Every instruction has a fixed, documented latency, and that latency table is the contract with the compiler.
-- Project: `mxu.sv` running a tiled 32×32 matmul through an 8×8 array. The test also asserts the exact cycle count.
+- Project: `pe_db.sv` and `array_db.sv` (module 09's array with double-buffered weights), `requant.sv`, and `mxu.sv` running a tiled 32×32 matmul through an 8×8 array in exactly 652 cycles, which the test asserts. `tests/golden.py` holds the latency table as a small scheduler.
 
 **11. A deterministic core: one MXU** (3 evenings)
 - The module 02 CPU becomes the control processor. It loses any cache and gains a scratchpad, a DMA engine with fixed latency, and MXU issue.
