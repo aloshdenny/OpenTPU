@@ -129,9 +129,9 @@ From here on every module produces a block that the next module instantiates.
 - Project: `dma.sv`, a DMA engine that streams rows to and from a fixed-latency main memory, and `core.sv`, which puts the scratchpad, the DMA and MXU issue on the CPU's data bus as memory-mapped registers. A 784-32-10 INT8 MLP runs over 32 MNIST digits, bit-exact against NumPy, in exactly 33,525 cycles, which the test asserts. The learner also writes `matmul.s` and predicts its cycle count before running it.
 
 **12. The TPU core: several MXUs** (3 to 4 evenings)
-- A core that holds 2 or 4 MXUs, a vector unit for element-wise work, softmax and layernorm, a shared on-chip SRAM and a simple on-chip network. Then several cores, each with a static schedule.
-- Bandwidth vs compute, and how to keep every MXU busy every cycle. Double buffering.
-- Project: `tpu.sv` (parameterised as cores × MXUs per core × N). It runs one GPT-2-small attention block and its MLP at INT8 with fixed-point softmax. Plot MXU utilisation per cycle.
+- Module 11 showed that a CPU cannot issue fast enough to keep even one MXU busy, so the CPU goes. A sequencer reads 128-bit instructions that each carry their own issue delay, and feeds M MXUs, a DMA channel, an on-chip mover (with broadcast and transpose) and a vector unit (residual add, LayerNorm, causal softmax, a 256-entry table), around a shared on-chip SRAM.
+- Bandwidth vs compute and arithmetic intensity, and how to keep every MXU busy every cycle: prefetch, double buffering, port conflicts. A greedy list scheduler against the timing rules.
+- Project: `tpu.sv` (parameterised as MXUs × N), `mover.sv` and `vpu.sv`. It runs GPT-2 small's first block (attention and MLP, 32 tokens) at INT8 with fixed-point LayerNorm and softmax, bit-exact against NumPy, in exactly 988,154 cycles, with the MXUs 92% busy. A plot of every unit's utilisation over the run. Several cores, each with its own schedule, are left as an exercise.
 
 ### Part V: Software and silicon
 

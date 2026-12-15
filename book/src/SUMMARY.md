@@ -28,3 +28,4 @@
 - [09 The PE and the systolic array](09-systolic.md)
 - [10 The MXU](10-mxu.md)
 - [11 A deterministic core](11-core.md)
+- [12 The TPU core](12-tpu.md)

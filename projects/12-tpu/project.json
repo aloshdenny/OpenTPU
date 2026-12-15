@@ -1,0 +1,44 @@
+{
+  "python": [
+    "tests/test_model.py",
+    "tests/test_style.py"
+  ],
+  "benches": [
+    {
+      "name": "units",
+      "top": "tpu_bench",
+      "tests": "test_rtl",
+      "uses": [
+        "projects/12-tpu/tests/tpu_bench.sv",
+        "hw/09-systolic/skew.sv",
+        "hw/10-mxu/*.sv"
+      ],
+      "parameters": {"N": 4, "M": 2, "WD": 8, "AD": 128, "CD": 16, "VD": 1024, "LAT": 2,
+                     "PB": 10, "MAIN_ROWS": 2048}
+    },
+    {
+      "name": "mini",
+      "top": "tpu_bench",
+      "tests": "test_rtl",
+      "uses": [
+        "projects/12-tpu/tests/tpu_bench.sv",
+        "hw/09-systolic/skew.sv",
+        "hw/10-mxu/*.sv"
+      ],
+      "parameters": {"N": 4, "M": 2, "WD": 16, "AD": 64, "CD": 64, "VD": 4096, "LAT": 3,
+                     "PB": 13, "MAIN_ROWS": 65536}
+    },
+    {
+      "name": "gpt2",
+      "top": "tpu_bench",
+      "tests": "test_rtl",
+      "uses": [
+        "projects/12-tpu/tests/tpu_bench.sv",
+        "hw/09-systolic/skew.sv",
+        "hw/10-mxu/*.sv"
+      ],
+      "parameters": {"N": 8, "M": 4, "WD": 32, "AD": 256, "CD": 256, "VD": 65536, "LAT": 1,
+                     "PB": 19, "MAIN_ROWS": 1048576}
+    }
+  ]
+}

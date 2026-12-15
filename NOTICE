@@ -18,6 +18,14 @@ projects/11-core/data/mnist_mlp.npz holds 64 of its test images, as INT8, and
 weights trained on its training set. MNIST is available under the Creative
 Commons Attribution-Share Alike 3.0 licence, and so are those 64 images.
 
+GPT-2, by OpenAI (https://github.com/openai/gpt-2). Software Copyright (c)
+2019 OpenAI, under the Modified MIT License in
+projects/12-tpu/data/LICENSE-GPT2. projects/12-tpu/data/gpt2_block0.npz holds
+GPT-2 small's first block, its weights quantised to INT8, and the embedding of
+32 tokens of text made with GPT-2's tokenizer and embedding tables. The
+quantised block, and everything OpenTPU computes with it, was made using
+GPT-2.
+
 Tools used by this repository, not included in it: LibreLane, Yosys, OpenROAD,
 OpenSTA, Magic, Netgen, KLayout, Icarus Verilog, Verilator, sv2v, cocotb,
 GTKWave, Marp and mdBook, each under its own licence. The SkyWater SKY130 PDK
