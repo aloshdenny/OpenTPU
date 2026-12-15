@@ -1,0 +1,85 @@
+{
+  "python": [
+    "tests/test_model.py",
+    "tests/test_style.py"
+  ],
+  "benches": [
+    {
+      "name": "dma",
+      "top": "dma",
+      "tests": "test_rtl",
+      "parameters": {
+        "N": 8,
+        "LAT": 3
+      }
+    },
+    {
+      "name": "core4",
+      "top": "core",
+      "tests": "test_rtl",
+      "uses": [
+        "hw/02-cpu/cpu.sv",
+        "hw/02-cpu/alu.sv",
+        "hw/02-cpu/regfile.sv",
+        "hw/02-cpu/decoder.sv",
+        "hw/09-systolic/skew.sv",
+        "hw/10-mxu/*.sv"
+      ],
+      "parameters": {
+        "N": 4,
+        "LAT": 2
+      }
+    },
+    {
+      "name": "core8",
+      "top": "core",
+      "tests": "test_rtl",
+      "uses": [
+        "hw/02-cpu/cpu.sv",
+        "hw/02-cpu/alu.sv",
+        "hw/02-cpu/regfile.sv",
+        "hw/02-cpu/decoder.sv",
+        "hw/09-systolic/skew.sv",
+        "hw/10-mxu/*.sv"
+      ],
+      "parameters": {
+        "N": 8,
+        "LAT": 1
+      }
+    },
+    {
+      "name": "mnist",
+      "top": "core",
+      "tests": "test_rtl",
+      "uses": [
+        "hw/02-cpu/cpu.sv",
+        "hw/02-cpu/alu.sv",
+        "hw/02-cpu/regfile.sv",
+        "hw/02-cpu/decoder.sv",
+        "hw/09-systolic/skew.sv",
+        "hw/10-mxu/*.sv"
+      ],
+      "parameters": {
+        "N": 8,
+        "LAT": 5
+      }
+    },
+    {
+      "name": "program",
+      "top": "core",
+      "tests": "test_rtl",
+      "uses": [
+        "hw/02-cpu/cpu.sv",
+        "hw/02-cpu/alu.sv",
+        "hw/02-cpu/regfile.sv",
+        "hw/02-cpu/decoder.sv",
+        "hw/09-systolic/skew.sv",
+        "hw/10-mxu/*.sv"
+      ],
+      "parameters": {
+        "N": 8,
+        "LAT": 1
+      }
+    }
+  ]
+}

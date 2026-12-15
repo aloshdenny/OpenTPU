@@ -1,0 +1,33 @@
+{
+  "DESIGN_NAME": "core",
+  "uses": [
+    "hw/02-cpu/cpu.sv",
+    "hw/02-cpu/alu.sv",
+    "hw/02-cpu/regfile.sv",
+    "hw/02-cpu/decoder.sv",
+    "hw/09-systolic/skew.sv",
+    "hw/10-mxu/*.sv"
+  ],
+  "pins": "core4.pins",
+  "SYNTH_PARAMETERS": [
+    "N=4",
+    "WD=16",
+    "AD=16",
+    "CD=16",
+    "SPAD=16",
+    "PC_BITS=8",
+    "LAT=1"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 30,
+  "FP_SIZING": "relative",
+  "FP_CORE_UTIL": 40,
+  "PL_TARGET_DENSITY_PCT": 50,
+  "DESIGN_REPAIR_MAX_WIRE_LENGTH": 100,
+  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 100,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 30,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 30,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 30,
+  "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 30,
+  "CTS_DISTANCE_BETWEEN_BUFFERS": 100
+}

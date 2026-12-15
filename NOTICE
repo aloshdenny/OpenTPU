@@ -13,6 +13,11 @@ multi-cycle fetch, decode, request, wait, execute and update loop, with threads
 in lockstep. No tiny-gpu source is included in this repository: every file
 here was written for OpenTPU.
 
+The MNIST database, by Yann LeCun, Corinna Cortes and Christopher J. C. Burges.
+projects/11-core/data/mnist_mlp.npz holds 64 of its test images, as INT8, and
+weights trained on its training set. MNIST is available under the Creative
+Commons Attribution-Share Alike 3.0 licence, and so are those 64 images.
+
 Tools used by this repository, not included in it: LibreLane, Yosys, OpenROAD,
 OpenSTA, Magic, Netgen, KLayout, Icarus Verilog, Verilator, sv2v, cocotb,
 GTKWave, Marp and mdBook, each under its own licence. The SkyWater SKY130 PDK

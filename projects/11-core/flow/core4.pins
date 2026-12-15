@@ -1,0 +1,12 @@
+# Which side of the die each port sits on: the clock alone in the middle of
+# the west side, as in module 10 (flow/mxu4.pins there explains why).
+#W
+clk
+#N
+rst
+imem_.*
+#E
+mem_.*
+#S
+halted
+err

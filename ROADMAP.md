@@ -126,7 +126,7 @@ From here on every module produces a block that the next module instantiates.
 **11. A deterministic core: one MXU** (3 evenings)
 - The module 02 CPU becomes the control processor. It loses any cache and gains a scratchpad, a DMA engine with fixed latency, and MXU issue.
 - There are no interrupts and no data-dependent timing. A cycle-accurate Python simulator of the core is written alongside the RTL, and the two must agree cycle for cycle.
-- Project: `core.sv` running a 2-layer INT8 MLP on MNIST end to end, with results identical to NumPy and the cycle count predicted ahead of the run.
+- Project: `dma.sv`, a DMA engine that streams rows to and from a fixed-latency main memory, and `core.sv`, which puts the scratchpad, the DMA and MXU issue on the CPU's data bus as memory-mapped registers. A 784-32-10 INT8 MLP runs over 32 MNIST digits, bit-exact against NumPy, in exactly 33,525 cycles, which the test asserts. The learner also writes `matmul.s` and predicts its cycle count before running it.
 
 **12. The TPU core: several MXUs** (3 to 4 evenings)
 - A core that holds 2 or 4 MXUs, a vector unit for element-wise work, softmax and layernorm, a shared on-chip SRAM and a simple on-chip network. Then several cores, each with a static schedule.

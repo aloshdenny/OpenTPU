@@ -52,13 +52,13 @@ No Nix? Open the repository in VS Code and choose **Reopen in Container**. The d
 | IV · The accelerator | [08 The MAC and the FMA](projects/08-mac) | Array, Booth and the synthesiser's multipliers in an INT8 MAC, and a BF16 FMA, all bit-exact and hardened |
 | | [09 The PE and the systolic array](projects/09-systolic) | A weight-stationary N×N array with its skew and deskew, against a dot-product array with the same ports, both hardened |
 | | [10 The MXU](projects/10-mxu) | Double-buffered weights, buffers, LOAD_W/MATMUL/ACC/POP with a fixed latency table, requantisation and a GELU/SiLU table; a 32×32 matmul in exactly 652 cycles |
-| | 11 A deterministic core | Control CPU + scratchpad + DMA + MXU, running MNIST |
+| | [11 A deterministic core](projects/11-core) | Module 02's CPU with a scratchpad, a fixed-latency DMA engine and MXU issue through memory-mapped registers; an INT8 MLP over 32 MNIST digits in exactly 33,525 cycles, bit-exact |
 | | 12 The TPU core | Several MXUs, a vector unit and a GPT-2 block |
 | V · Software and silicon | 13 The compiler | A Python DSL that compiles to a cycle-exact schedule |
 | | 14 Signoff and tape-out | A clean signoff and a Tiny Tapeout submission |
 | | 15 Capstone | FP8, sparsity, a KV-cache engine, a larger array... |
 
-The detailed plan is in [ROADMAP.md](ROADMAP.md). Modules come online in order. Modules 00 to 10 are ready now.
+The detailed plan is in [ROADMAP.md](ROADMAP.md). Modules come online in order. Modules 00 to 11 are ready now.
 
 ## How a project works
 
