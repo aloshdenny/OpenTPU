@@ -75,7 +75,7 @@ make check P=12 BENCH=gpt2 SIM=verilator
 make harden P=12 FLOW=tpu2
 ```
 
-This hardens a small core: two MXUs at N = 4, 8 rows of W, 16 of A and C, 32 rows of VMEM, at a 30 ns clock. It takes a few hours. Compare it with module 11's `core4`: what did the second MXU cost, and what did the vector unit cost?
+This hardens a small core: two MXUs at N = 4, 8 rows of W, 16 of A and C, 32 rows of VMEM, at a 30 ns clock. It takes about three and a half hours, and ends with an error: the flow treats its hold violations as fatal, after the GDS is written and DRC and LVS have passed. The chapter explains them. Compare it with module 11's `core4`: what did the second MXU cost, and what did the vector unit cost?
 
 ## Questions to answer
 

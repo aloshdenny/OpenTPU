@@ -174,7 +174,7 @@ The units are small. The mover is a counter, an address adder and an N × N buff
 | Cell area after repair | 2,137,370 µm² | 604,114 µm² |
 | Die | 5.0 mm², at 30% utilisation | 1.15 mm², at 40% |
 | Wire | 8.6 m | 1.9 m |
-| Routing DRC | 0 | 0 |
+| DRC, LVS, antenna | 0, 0, 0 | 0, 0, 0 |
 | Power, vectorless, typical corner | 42 mW | 17 mW |
 
 Where the area goes, after synthesis:
@@ -190,7 +190,7 @@ Where the area goes, after synthesis:
 
 The first run, at module 11's 40% utilisation, failed in global routing: the vector unit's multipliers packed too many wires into the lowest metal layers. At 30% it routes with no violations.
 
-The 30 ns clock is met at the typical corner only. At the slow corner (100 °C, 1.60 V) the worst path misses by 19.8 ns. It runs from a VMEM read register through a lane's multiplier, the 64-bit shift and the saturation to the write port, all in one cycle. The fix is a pipeline register after the multiplier, which moves every `NORM` and `SOFTMAX` write one edge later: the timing in golden.py changes with it. The few hold violations are on paths from the input pins, whose timing the flow can only guess, and by 0.02 ns on internal paths at the fast corner.
+The 30 ns clock is met at the typical corner only. At the slow corner (100 °C, 1.60 V) the worst path misses by 19.8 ns. It runs from a VMEM read register through a lane's multiplier, the 64-bit shift and the saturation to the write port, all in one cycle. The fix is a pipeline register after the multiplier, which moves every `NORM` and `SOFTMAX` write one edge later: the timing in golden.py changes with it. The few hold violations are on paths from the input pins, whose timing the flow can only guess, and by 0.02 ns on internal paths at the fast corner. Because of them, LibreLane ends the run with an error, after it has written the GDS and passed DRC and LVS.
 
 The flow's power, 42 mW at the typical corner, has the same caveat as module 11's: it is estimated without a simulation trace.
 
