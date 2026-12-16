@@ -4,9 +4,9 @@
 
 OpenTPU is a free, hands-on course in which you build an AI inference accelerator from a single gate up to a chip layout you could send to a fab.
 
-It works like Nand2Tetris, without the videos. Each module has a short chapter, a slide deck and a project. The project gives you stub RTL with `// TODO`s and a test suite. When the tests pass, you have built that part, and the next module builds on top of it.
+I have prepared 12 modules. Each module has a short chapter, a slide deck and a project. The project gives you stub RTL with `// TODO`s and a test suite. When the tests pass, you have built that part, and the next module builds on top of it.
 
-By the end you will have built:
+By the end of this course, you should be fairly capable of building:
 
 - a 16-bit CPU
 - an INT8 MAC and a BF16 FMA
@@ -15,11 +15,11 @@ By the end you will have built:
 - a deterministic control core
 - a TPU core with several MXUs
 
-You will also write a compiler that schedules every cycle ahead of time, run an MNIST MLP and a GPT-2 block on your own RTL with results bit-exact against NumPy, and take the design to GDS on SkyWater's open 130 nm process. Small configurations fit on [Tiny Tapeout](https://tinytapeout.com), so you can get real silicon too.
+Additionally, you will also write a compiler that schedules every cycle ahead of time, run an MNIST MLP and a GPT-2 block on your own RTL with results bit-exact against NumPy, and take the design to GDS on SkyWater's open 130 nm process. Small configurations fit on [Tiny Tapeout](https://tinytapeout.com), so you can get real silicon too.
 
-The idea that runs through the whole course: **a chip that does tensor math and makes no decisions of its own.** It has no caches, no branch predictor and no arbitration, and every instruction takes a fixed, known time. The compiler or, increasingly, an AI decides everything before the program runs, so you know the exact cycle count before you launch.
+The idea for OpenTPU is to go into first principles of what exactly is required to build a deterministic chip that does tensor math and makes no decisions of its own. It has no caches, no branch predictor and no arbitration, and every instruction takes a fixed, known time. The compiler (or increasingly, an AI) decides everything before the program runs, so devs know the exact cycle count pre-launch and prefill.
 
-**You need:** to be comfortable with Python. No Verilog or electronics background is assumed.
+**You need:** to be comfortable with Python. Bonus points if you can digest Verilog!
 
 ## Quick start
 
