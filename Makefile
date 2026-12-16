@@ -13,7 +13,7 @@ ARGS  ?=
 FLOWARG  = $(if $(FLOW),--flow $(FLOW))
 BENCHARG = $(if $(BENCH),--bench $(BENCH))
 
-.PHONY: help check check-all waves harden report view sweep slides book clean
+.PHONY: help check check-all waves harden report view sweep slides slides-pdf book clean
 
 help:
 	@echo "make check P=NN [IMPL=hw] [SIM=verilator] [BENCH=name]   run a project's tests"
@@ -52,6 +52,9 @@ sweep:
 
 slides:
 	marp --html --input-dir slides --output slides/html
+
+slides-pdf:
+	marp --pdf --input-dir slides --output slides/pdf
 
 book:
 	mdbook build book

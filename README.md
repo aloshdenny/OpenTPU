@@ -42,24 +42,24 @@ No Nix? Open the repository in VS Code and choose **Reopen in Container**. The d
 
 ## The course
 
-| Part | Module | You build |
-|---|---|---|
-| 0 · Setup | [00 The bench](projects/00-bench) | A counter, from simulation to GDS |
-| I · How computers compute | [01 Bits, gates and numbers](projects/01-numbers) | Adders, plus INT8 and BF16 reference models |
-| | [02 How a CPU works](projects/02-cpu) | A 16-bit multi-cycle CPU and its assembler |
-| | [03 The accelerator zoo](projects/03-zoo) | A roofline study of GPT-2 on a CPU, a TPU and a GPU, and a tour of the rest |
-| II · Determinism | [04 Where non-determinism comes from](projects/04-nondeterminism) | A cache that makes timing depend on history, and FP32 sums in many orders |
-| | [05 Moving the scheduler into software](projects/05-scheduler) | One dot product on an in-order CPU, a VLIW and a timetable machine |
-| III · The tools | [06 SystemVerilog you can synthesise](projects/06-sv) | A FIFO and a UART transmitter, lint- and synthesis-clean, and a five-bug hunt in the waveforms |
-| | [07 From RTL to silicon](projects/07-flow) | Every step of the flow and its reports, then sweep the clock and the utilisation until the FIFO breaks |
-| IV · The accelerator | [08 The MAC and the FMA](projects/08-mac) | Array, Booth and the synthesiser's multipliers in an INT8 MAC, and a BF16 FMA, all bit-exact and hardened |
-| | [09 The PE and the systolic array](projects/09-systolic) | A weight-stationary N×N array with its skew and deskew, against a dot-product array with the same ports, both hardened |
-| | [10 The MXU](projects/10-mxu) | Double-buffered weights, buffers, LOAD_W/MATMUL/ACC/POP with a fixed latency table, requantisation and a GELU/SiLU table; a 32×32 matmul in exactly 652 cycles |
-| | [11 A deterministic core](projects/11-core) | Module 02's CPU with a scratchpad, a fixed-latency DMA engine and MXU issue through memory-mapped registers; an INT8 MLP over 32 MNIST digits in exactly 33,525 cycles, bit-exact |
-| | [12 The TPU core](projects/12-tpu) | A sequencer of timed instructions, four MXUs, a DMA channel, a mover and a vector unit; GPT-2 small's first block in INT8, bit-exact, in exactly 988,154 cycles with the MXUs 92% busy |
-| V · Software and silicon | 13 The compiler | A Python DSL that compiles to a cycle-exact schedule |
-| | 14 Signoff and tape-out | A clean signoff and a Tiny Tapeout submission |
-| | 15 Capstone | FP8, sparsity, a KV-cache engine, a larger array... |
+| Part | Module | You build | Slides |
+|---|---|---|---|
+| 0 · Setup | [00 The bench](projects/00-bench) | A counter, from simulation to GDS | [PDF](slides/pdf/00-bench.pdf) |
+| I · How computers compute | [01 Bits, gates and numbers](projects/01-numbers) | Adders, plus INT8 and BF16 reference models | [PDF](slides/pdf/01-numbers.pdf) |
+| | [02 How a CPU works](projects/02-cpu) | A 16-bit multi-cycle CPU and its assembler | [PDF](slides/pdf/02-cpu.pdf) |
+| | [03 The accelerator zoo](projects/03-zoo) | A roofline study of GPT-2 on a CPU, a TPU and a GPU, and a tour of the rest | [PDF](slides/pdf/03-zoo.pdf) |
+| II · Determinism | [04 Where non-determinism comes from](projects/04-nondeterminism) | A cache that makes timing depend on history, and FP32 sums in many orders | [PDF](slides/pdf/04-nondeterminism.pdf) |
+| | [05 Moving the scheduler into software](projects/05-scheduler) | One dot product on an in-order CPU, a VLIW and a timetable machine | [PDF](slides/pdf/05-scheduler.pdf) |
+| III · The tools | [06 SystemVerilog you can synthesise](projects/06-sv) | A FIFO and a UART transmitter, lint- and synthesis-clean, and a five-bug hunt in the waveforms | [PDF](slides/pdf/06-sv.pdf) |
+| | [07 From RTL to silicon](projects/07-flow) | Every step of the flow and its reports, then sweep the clock and the utilisation until the FIFO breaks | [PDF](slides/pdf/07-flow.pdf) |
+| IV · The accelerator | [08 The MAC and the FMA](projects/08-mac) | Array, Booth and the synthesiser's multipliers in an INT8 MAC, and a BF16 FMA, all bit-exact and hardened | [PDF](slides/pdf/08-mac.pdf) |
+| | [09 The PE and the systolic array](projects/09-systolic) | A weight-stationary N×N array with its skew and deskew, against a dot-product array with the same ports, both hardened | [PDF](slides/pdf/09-systolic.pdf) |
+| | [10 The MXU](projects/10-mxu) | Double-buffered weights, buffers, LOAD_W/MATMUL/ACC/POP with a fixed latency table, requantisation and a GELU/SiLU table; a 32×32 matmul in exactly 652 cycles | [PDF](slides/pdf/10-mxu.pdf) |
+| | [11 A deterministic core](projects/11-core) | Module 02's CPU with a scratchpad, a fixed-latency DMA engine and MXU issue through memory-mapped registers; an INT8 MLP over 32 MNIST digits in exactly 33,525 cycles, bit-exact | [PDF](slides/pdf/11-core.pdf) |
+| | [12 The TPU core](projects/12-tpu) | A sequencer of timed instructions, four MXUs, a DMA channel, a mover and a vector unit; GPT-2 small's first block in INT8, bit-exact, in exactly 988,154 cycles with the MXUs 92% busy | [PDF](slides/pdf/12-tpu.pdf) |
+| V · Software and silicon | 13 The compiler | A Python DSL that compiles to a cycle-exact schedule | |
+| | 14 Signoff and tape-out | A clean signoff and a Tiny Tapeout submission | |
+| | 15 Capstone | FP8, sparsity, a KV-cache engine, a larger array... | |
 
 The detailed plan is in [ROADMAP.md](ROADMAP.md). Modules come online in order. Modules 00 to 12 are ready now.
 
@@ -88,6 +88,7 @@ Every project's top level uses the [Tiny Tapeout](https://tinytapeout.com) pin i
 | `make harden P=NN` | RTL to GDS with LibreLane on sky130 |
 | `make view P=NN` | Open the GDS in KLayout |
 | `make slides` | Render the decks in `slides/` to HTML |
+| `make slides-pdf` | Render them to PDF in `slides/pdf/` |
 | `make book` | Build the book in `book/` |
 
 ## Contributing
