@@ -15,7 +15,7 @@ By the end of this course, you should be fairly capable of building:
 - a deterministic control core
 - a TPU core with several MXUs
 
-Additionally, you will also write a compiler that schedules every cycle ahead of time, run an MNIST MLP and a GPT-2 block on your own RTL with results bit-exact against NumPy, and take the design to GDS on SkyWater's open 130 nm process. Small configurations fit on [Tiny Tapeout](https://tinytapeout.com), so you can get real silicon too.
+Additionally, you will write a compiler that schedules every cycle ahead of time, run an MNIST MLP and a GPT-2 block on your own RTL with results bit-exact against NumPy, and take the design to GDS on SkyWater's open 130 nm process. Small configurations fit on [Tiny Tapeout](https://tinytapeout.com), so you can get real silicon too.
 
 The idea for OpenTPU is to go into first principles of what exactly is required to build a deterministic chip that does tensor math and makes no decisions of its own. It has no caches, no branch predictor and no arbitration, and every instruction takes a fixed, known time. The compiler (or increasingly, an AI) decides everything before the program runs, so devs know the exact cycle count pre-launch and prefill.
 
