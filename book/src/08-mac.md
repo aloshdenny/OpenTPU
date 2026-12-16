@@ -1,6 +1,6 @@
 # 08 · The MAC and the FMA
 
-Every number a neural network computes comes out of one small circuit, used billions of times: multiply two numbers, add the product to a running sum. For integers it is the **MAC** (multiply-accumulate). For floating point it is the **FMA** (fused multiply-add). Module 09 tiles hundreds of them into a systolic array, so every µm² and every nanosecond you save here is saved hundreds of times over. This module builds both. It also builds three ways to multiply, so you can see what the synthesiser's `*` is up against.
+Every number a neural network computes comes out of one small circuit, used billions of times: multiply two numbers, add the product to a running sum. For integers it is the **MAC** (multiply-accumulate). For floating point it is the **FMA** (fused multiply-add). Module 09 tiles hundreds of them into a systolic array, so every µm² and every nanosecond you save here is saved hundreds of times over. In this module you build both. I also have you build three ways to multiply, so you can see what the synthesiser's `*` is up against.
 
 ## Multiplying is adding
 
@@ -75,7 +75,7 @@ The products of INT8 numbers lie between −128 × 127 = −16,256 and (−128) 
 | 131,071 | 32 |
 | 131,072 | 33 |
 
-These are module 01's `acc_bits`. A 32-bit accumulator is safe for any dot product of up to 131,071 INT8 pairs, even the worst case of all −128 × −128. Real layers sum a few thousand, so INT32 leaves a wide margin. That is why INT8 × INT8 → INT32 is the standard integer MAC.
+These are module 01's `acc_bits`. A 32-bit accumulator is safe for any dot product of up to 131,071 INT8 pairs, even the worst case of all −128 × −128. Real layers sum a few thousand, so INT32 leaves a wide margin. That is why INT8 × INT8 → INT32 is the standard integer MAC. My rule is to read an accumulator's width off this table before writing any RTL.
 
 ### Saturate or wrap?
 
@@ -86,11 +86,11 @@ When a sum does overflow, the accumulator can **saturate**, sticking at the larg
 | 16,384, 16,384, −16,256 | 16,511, wrong | 16,512 |
 | 16,384, −16,256, 16,384 | 16,512 | 16,512 |
 
-Wrapping is arithmetic modulo 2¹⁶. Modular addition is associative, so whenever the *final* sum fits, the wrapped result is exact, whatever happened on the way. Saturation is not associative: once an intermediate sum clips, the answer depends on the order of the additions. Module 04 showed what order-dependence does to reproducibility. A wide enough accumulator, which wraps and never actually overflows, avoids the question. Your MAC supports both, plus a sticky `sat` flag that says an overflow happened, because overflow should never pass silently.
+Wrapping is arithmetic modulo 2¹⁶. Modular addition is associative, so whenever the *final* sum fits, the wrapped result is exact, whatever happened on the way. Saturation is not associative: once an intermediate sum clips, the answer depends on the order of the additions. Module 04 showed what order-dependence does to reproducibility. A wide enough accumulator, which wraps and never actually overflows, avoids the question. I had your MAC support both, plus a sticky `sat` flag that says an overflow happened, because an overflow should never pass silently.
 
 ## BF16 and the FMA
 
-Module 01 defined BF16: 1 sign bit, 8 exponent bits and 7 fraction bits, the same range as FP32 with far less precision. An **FMA** computes `a × b + c` and rounds **once**, at the end. Multiplying and then adding with two separate operations rounds twice. On 195,315 random triples of normal BF16 numbers, rounding twice gave a different answer from the FMA 1.43% of the time. The FMA is also cheaper than two separate units, because the multiplier's exact 16-bit product goes straight into the adder.
+Module 01 defined BF16: 1 sign bit, 8 exponent bits and 7 fraction bits, the same range as FP32 with far less precision. An **FMA** computes `a × b + c` and rounds **once**, at the end. Multiplying and then adding with two separate operations rounds twice. When I ran 195,315 random triples of normal BF16 numbers, rounding twice gave a different answer from the FMA 1.43% of the time. The FMA is also cheaper than two separate units, because the multiplier's exact 16-bit product goes straight into the adder.
 
 The rules are module 01's: subnormal inputs count as zero, results round to nearest with ties to even, results too small for a normal number become zero, and every NaN is `0x7FC0`. The datapath runs in seven steps:
 
@@ -102,13 +102,13 @@ The rules are module 01's: subnormal inputs count as zero, results round to near
 6. **Round.** Keep 8 bits. The next bit is the **round** bit, and everything below it, plus the sticky bit, is the **sticky** part. Round up when the round bit is 1 and either the sticky part is nonzero or the kept LSB is 1. That last condition is **ties to even**: exactly halfway, pick the even neighbour, so rounding errors do not drift one way.
 7. **Pack**, or overflow to infinity, or flush to zero, or return a special value: a NaN input, ∞ × 0 and ∞ − ∞ give NaN.
 
-The sticky bit is subtle. It must sit *below* the bits that are added, as one more bit at the bottom of the word, and not be ORed into the bottom bit. When the smaller operand is subtracted, "there was something below" changes the bits above it, and only a separate bit gets that right.
+The sticky bit is subtle, and it is the step I'd slow down on. It must sit *below* the bits that are added, as one more bit at the bottom of the word, and not be ORed into the bottom bit. When the smaller operand is subtracted, "there was something below" changes the bits above it, and only a separate bit gets that right.
 
-Why does the test bench aim so many cases at cancellation and at ties? Those are the two places FMA designs go wrong, and random inputs rarely hit them. In the same 195,315 random triples, 0.1% landed exactly on a tie and 0.0015% (three cases) cancelled 8 or more leading bits. A bug there would pass a purely random test bench almost every time.
+Why did I aim so many of the test bench's cases at cancellation and at ties? Those are the two places FMA designs go wrong, and random inputs rarely hit them. In the same 195,315 random triples, 0.1% landed exactly on a tie and 0.0015% (three cases) cancelled 8 or more leading bits. A bug there would pass a purely random test bench almost every time. So the bench sends about 70,000 cases, aimed at specials, cancellation and exact ties as well as random inputs.
 
 ## Results
 
-Each block was hardened between rows of flip-flops, and module 07's `find_edge` bisected for its shortest clean period (to within 0.5 ns, sky130, slow corner):
+I hardened each block between rows of flip-flops, and module 07's `find_edge` bisected for its shortest clean period (to within 0.5 ns, sky130, slow corner):
 
 | Block | Shortest clean period | Fmax | Cells | Cell area | Power | Energy per operation |
 |---|---|---|---|---|---|---|
@@ -123,10 +123,17 @@ What the table says:
 
 - **Yosys's own multiplier is the fastest by a third** (66 MHz against 50 and 46) and the largest by half: speed bought with area, as with module 01's adders.
 - **Booth and the array are the same size**, within 0.3%, and Booth is 9% faster. With only 8-bit operands there are few rows to save, so Booth's advantage is small here. It grows with the operand width.
-- **The slow corner is about twice as slow as the typical one.** At 10 ns the array MAC's worst path took 9.1 ns at the typical corner and 17.5 ns at the slow one. A sky130 MAC that "runs at 110 MHz" in a typical-corner report signs off at about half that.
+- **The slow corner is about twice as slow as the typical one.** When I ran the array MAC at 10 ns, its worst path took 9.1 ns at the typical corner and 17.5 ns at the slow one. A sky130 MAC that "runs at 110 MHz" in a typical-corner report signs off at about half that.
 - **The FMA is twice as slow as the Booth MAC and nearly twice as big** (1.9×), and it needs 2.8 times the energy per operation. Alignment, normalisation and rounding are all on its critical path, in series with the multiplier. This is the price of floating point, and one reason inference hardware leans on INT8.
 
-One more lesson from the sweep: the edge is not perfectly sharp. Booth passed at 20 ns and failed at 19.5 and 18 ns. Asked for 10 ns, the repair worked much harder and brought the slow-corner path down to 14.4 ns, still failing, but faster than the "edge". A target clock changes how hard the tools try. Bisection finds where they stop having to try, not the fastest the circuit can be pushed.
+The sweep taught me one more thing: the edge is not perfectly sharp. Booth passed at 20 ns and failed at 19.5 and 18 ns. When I asked for 10 ns, the repair worked much harder and brought the slow-corner path down to 14.4 ns, still failing, but faster than the "edge". A target clock changes how hard the tools try. Bisection finds where they stop having to try, not the fastest the circuit can be pushed.
+
+## Rules of thumb
+
+- **Before you quote a clock for sky130, read it at the slow corner, or halve the typical one.** When I ran the array MAC at 10 ns, its worst path took 9.1 ns at the typical corner and 17.5 ns at the slow one.
+- **Before you call a bisected period the fastest a block can go, try one target well past it.** Booth passed at 20 ns and failed at 19.5, yet asked for 10 ns the repair got its path to 14.4 ns. The edge tells you where the tools stop trying.
+- **Before you trust a random test bench on floating point, aim cases at cancellation and exact ties.** In my 195,315 random triples only 0.1% were ties and three cancelled 8 or more bits.
+- **Before you budget an array, start from one hardened MAC.** Mine took 7,856 to 11,965 µm² of cells at 46 to 66 MHz on the slow corner, and the BF16 FMA 14,723 µm² at 25 MHz. In module 09 a PE came out a third cheaper than the MAC, so for cell area these are a safe upper bound.
 
 ## Now build it
 

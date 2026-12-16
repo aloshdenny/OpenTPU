@@ -6,7 +6,7 @@ Module 09's array multiplies whatever is put on its wires. A matrix unit (MXU) h
 - turn 32-bit sums back into INT8 for the next layer;
 - above all, say exactly when each of these happens, so that software can plan around it.
 
-This module wraps the array into such a unit, with four instructions and a table of their timing. That table is the most important thing in the module.
+In this module you wrap the array into such a unit, with four instructions and a table of their timing. That table is the most important thing in the module, and I'd keep it open while you build.
 
 ## Double-buffered weights
 
@@ -26,9 +26,9 @@ An MXU keeps its operands in buffers right beside the array:
 | A, activations | N × INT8 | the host, POP | MATMUL, ACC |
 | C, sums | N × INT32 | MATMUL, ACC | POP, ACC |
 
-Here they are flip-flops, which is fine at 16 or 128 rows. Real chips use SRAM. Google's first TPU had a 256 × 256 array, 24 MiB of activation buffer and 4 MiB of 32-bit accumulators. A read here takes one edge, from address to data, exactly as an SRAM's does, so an SRAM macro (OpenRAM or DFFRAM, for sky130) can replace a buffer without changing the rest. The project's Going further section starts that swap.
+Here they are flip-flops, which is fine at 16 or 128 rows, though the results below show what it costs. Real chips use SRAM. Google's first TPU had a 256 × 256 array, 24 MiB of activation buffer and 4 MiB of 32-bit accumulators. A read here takes one edge, from address to data, exactly as an SRAM's does, so an SRAM macro (OpenRAM or DFFRAM, for sky130) can replace a buffer without changing the rest. The project's Going further section starts that swap.
 
-Two choices make programs simple:
+I made two choices to keep programs simple:
 - **POP writes its results back into A**, so one layer's outputs are the next layer's inputs without leaving the MXU.
 - **C keeps 32-bit sums**, so a matmul with more than N rows of W adds its tiles in place. That is ACC.
 
@@ -55,7 +55,7 @@ A sum of INT8 products is a 32-bit number, but the next layer wants INT8. So POP
 
 with a 16-bit `scale` and a `shift` of 0 to 31. For example, 0.0123 is 25,795 / 2²¹, to about one part in a million. Rounding is **half up**: add 2^(shift−1), then shift right arithmetically. So −1.5 rounds to −1, and 1.5 to 2. That is not the same as Python's `round` or NumPy's `rint`, which round half to even. A golden model has to say which rule it uses, and match the hardware exactly.
 
-Adding 2^(shift−1) to a 49-bit product is a 50-bit add, and it was the slowest path in the first hardened MXU. There is a cheaper way to get the same answer. Write x = q·2^s + r, with 0 ≤ r < 2^s. Then (x + 2^(s−1)) >> s is q, plus 1 exactly when r ≥ 2^(s−1), and that is when bit s − 1 of x is set. So: shift first, and then add the last bit shifted out. The add moves after saturation, where it is 8 bits wide. The reference `requant.sv` does it this way, and the tests cannot tell the two apart, because they give the same result.
+Adding 2^(shift−1) to a 49-bit product is a 50-bit add, and it was the slowest path in my first hardened MXU. There is a cheaper way to get the same answer. Write x = q·2^s + r, with 0 ≤ r < 2^s. Then (x + 2^(s−1)) >> s is q, plus 1 exactly when r ≥ 2^(s−1), and that is when bit s − 1 of x is set. So: shift first, and then add the last bit shifted out. The add moves after saturation, where it is 8 bits wide. The reference `requant.sv` does it this way, and the tests cannot tell the two apart, because they give the same result.
 
 Then the **activation**. ReLU is a comparison. GELU and SiLU are curves, built from erf and exp, and building them from gates would be absurd at INT8. Every input is one of 256 values, so the whole function is a table of 256 outputs, worked out once in Python and written into `act_lut.sv` as a case statement. The values are read with 4 fraction bits, so q stands for q/16. GELU(−0.75) = −0.17 becomes −3/16, the small negative dip that makes GELU differ from ReLU.
 
@@ -87,7 +87,7 @@ This is the contract between the hardware and the compiler, in the sense of modu
 
 Rule 5 works per row, not per instruction. A POP can start as soon as the first row it needs is written, and chase the MATMUL down the rows. Two rows of the same instruction become ready one edge apart, so POP never catches up.
 
-The table is exact, not a safe margin. One test issues a POP one edge earlier than the schedule allows. Every row it reads comes one edge before the MATMUL's write, so the POP gets the old sums. And because nothing in the MXU depends on data, the schedule also gives the edge the program finishes on. The tests check `busy` against it, edge for edge.
+The table is exact, not a safe margin. I wrote one test to prove it: it issues a POP one edge earlier than the schedule allows. Every row it reads comes one edge before the MATMUL's write, so the POP gets the old sums. And because nothing in the MXU depends on data, the schedule also gives the edge the program finishes on. The tests check `busy` against it, edge for edge.
 
 ## A 32 × 32 matmul
 
@@ -139,14 +139,21 @@ Where the area goes, from Yosys before placement:
 
 The array, the part that does the arithmetic, is a fifth of the MXU. Each requantiser, a 32 × 16 multiplier with a shifter, is the size of nearly five PEs. Half of everything is storage and the multiplexers that read it: 48 rows of buffer in flip-flops, each read through a 16-way mux per bit. That is why real MXUs keep their buffers in SRAM. It is also why the energy per MAC is more than twice module 09's bare array: on every edge the MXU also reads a row of one buffer and writes a row of another, and those rows are hundreds of flip-flops wide.
 
-Getting it clean took four lessons:
+It took me four lessons to get it clean:
 
-1. **The slowest path was a rounding add.** The first layout missed a 25 ns clock by 3 ns, on the 50-bit add of the requantiser's rounding. Moving the +1 after saturation (above) removed it. The worst path is now the requantiser's multiplier.
-2. **Address decoding drives long wires.** A flip-flop buffer decodes its address into one select per row, and each select fans out to every bit of the row: hundreds of gates across a millimetre. At the slow corner (ss, 100 °C, 1.6 V) those edges were too slow, by hundreds of violations. Capping the length of a wire the repair may leave unbuffered, at 100 µm, fixed most of them. 50 µm added so many buffers that the router ran out of room.
-3. **The clock pin landed in a corner.** Pins are spread around the edge by default, and `clk` landed 950 µm of wire from the root of the clock tree. A pin-order file, `flow/mxu4.pins`, puts it alone in the middle of the west side.
-4. **The repair crashed.** The first run's design repair ran for ten minutes and then died without a message. The same settings with the wire cap did not.
+1. **The slowest path was a rounding add.** My first layout missed a 25 ns clock by 3 ns, on the 50-bit add of the requantiser's rounding. Moving the +1 after saturation (above) removed it. The worst path is now the requantiser's multiplier.
+2. **Address decoding drives long wires.** A flip-flop buffer decodes its address into one select per row, and each select fans out to every bit of the row: hundreds of gates across a millimetre. At the slow corner (ss, 100 °C, 1.6 V) those edges were too slow, by hundreds of violations. Capping the length of a wire the repair may leave unbuffered, at 100 µm, fixed most of them. I tried 50 µm too, and it added so many buffers that the router ran out of room.
+3. **The clock pin landed in a corner.** Pins are spread around the edge by default, and my `clk` landed 950 µm of wire from the root of the clock tree. I taught `harden.py` to take a pin-order file, and `flow/mxu4.pins` puts the clock alone in the middle of the west side.
+4. **The repair crashed.** My first run's design repair ran for ten minutes and then died without a message. The same settings with the wire cap did not.
 
-At 26.5 ns the timing still closes, with 0.47 ns to spare, but the layout changes with the clock (placement follows timing), and 15 slew violations come back on the same decode nets. So the flow ships at 30 ns.
+I tried 26.5 ns as well. The timing still closes there, with 0.47 ns to spare, but the layout changes with the clock (placement follows timing), and 15 slew violations come back on the same decode nets. So I ship the flow at 30 ns.
+
+## Rules of thumb
+
+- **Before you harden a rounding step, check how wide its add is.** In my first MXU a 50-bit rounding add missed 25 ns by 3 ns. Shifting first and adding the last bit shifted out made it 8 bits wide, with the same answers.
+- **Before you harden buffers made of flip-flops, cap unbuffered wire at 100 µm and pin the clock.** My address-decode nets gave hundreds of slow-corner slew violations, 50 µm left the router without room, and an unpinned `clk` landed 950 µm of wire from the clock root.
+- **Before you estimate an MXU from its array, multiply by five.** When I added up the area, the sixteen PEs were 21% of it; buffers and their muxes were 51%, the requantisers 26%. The repair then grew 429,637 µm² after synthesis to 581,348 µm².
+- **Before you ship at the edge, leave room for slew.** At 26.5 ns my MXU still met timing, and 15 slew violations came back. I ship at 30 ns, where the worst path needs 26.0 ns: 4 ns of headroom.
 
 ## Now build it
 

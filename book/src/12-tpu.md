@@ -1,15 +1,15 @@
 # 12 · The TPU core
 
-Module 11 ended with a number: the MXU sat idle 62% of the time it ran the MNIST MLP. The array was not the problem, and neither was memory. The CPU was. Building one MXU instruction took nine CPU instructions, 54 cycles, and running it took 32.
+I ended module 11 with a number: the MXU sat idle 62% of the time it ran the MNIST MLP. The array was not the problem, and neither was memory. The CPU was. Building one MXU instruction took nine CPU instructions, 54 cycles, and running it took 32.
 
-This module removes the CPU. In its place is a **sequencer**: a counter that reads a list of instructions and issues each on the edge the program names. With one instruction per edge, it can feed several MXUs and everything around them. The core in this module has:
+So in this module I removed the CPU. In its place I put a **sequencer**: a counter that reads a list of instructions and issues each on the edge the program names. With one instruction per edge, it can feed several MXUs and everything around them. The core in this module has:
 - **M MXUs**, module 10's, unchanged;
 - a **DMA channel** between main memory and the chip;
 - a **mover**, which copies rows inside the chip and can transpose them on the way;
 - a **vector unit** for the work that is not a matmul: residual adds, LayerNorm, softmax and GELU;
 - **VMEM**, a shared on-chip memory the vector unit works in.
 
-The project runs the first block of GPT-2 small on it: attention and the MLP, over 32 tokens, in INT8. The output matches a NumPy model bit for bit. The run takes 988,154 cycles, known before it starts, with the four MXUs busy 92% of the time.
+In the project you run the first block of GPT-2 small on it: attention and the MLP, over 32 tokens, in INT8. The output matches a NumPy model bit for bit. The run takes 988,154 cycles, known before it starts, with the four MXUs busy 92% of the time.
 
 ## A list of timed instructions
 
@@ -30,9 +30,9 @@ E(i) = E(i-1) + max(wait_i, 1)
 
 and nothing else decides when. The sequencer is a program counter and one 16-bit counter. When the counter reaches `wait`, the instruction goes to its unit, the program counter moves on and the counter starts again. `END` stops it. The core reports `halted` once the sequencer has stopped and every unit has finished.
 
-Compare this with module 11, where the CPU's issue rate was the limit. Here the sequencer can issue on every edge, so the program's own timing is what limits it. A unit that is given an instruction while busy drops it and sets `err`. That is the only thing the hardware checks.
+Compare this with module 11, where the CPU's issue rate was what held me back. Here the sequencer can issue on every edge, so the program's own timing is what limits it. A unit that is given an instruction while busy drops it and sets `err`. That is the only thing the hardware checks.
 
-This is the shape of most deterministic accelerators. TPU v1 took long CISC instructions from its host through a queue. Groq's chips go further: every functional unit gets its instruction from a compiler-written stream, on a known cycle, and there is no hardware scheduler at all. The core here is a small version of that.
+This is the shape of most deterministic accelerators. TPU v1 took long CISC instructions from its host through a queue. Groq's chips go further: every functional unit gets its instruction from a compiler-written stream, on a known cycle, and there is no hardware scheduler at all. What I built here is a small version of that.
 
 ## Memory
 
@@ -48,7 +48,7 @@ Each MXU keeps module 10's host port: one row in and one row out per edge. The D
 
 Main memory is outside the chip and keeps module 11's promise: a read asked for on edge e is answered on edge e + LAT, every time.
 
-A tensor of T tokens by C columns lives in **tiles** of N columns: token i of column tile t is at row `base + t·T + i`. Then one tile is a block of T rows that a `MATMUL` can stream, and a `NORM` that wants one token's whole row reads row i of every tile.
+I store a tensor of T tokens by C columns in **tiles** of N columns: token i of column tile t is at row `base + t·T + i`. Then one tile is a block of T rows that a `MATMUL` can stream, and a `NORM` that wants one token's whole row reads row i of every tile.
 
 ## The units
 
@@ -82,7 +82,7 @@ p   = (e · inv + 2^23) >> 24
 
 The logits arrive in 1/16 units, so the exponential is a 256-entry table in hardware. Key j is masked for query q when j > q: a token sees only itself and the tokens before it. Each row of p sums to about 127.
 
-Both are slow and simple. One group takes 54 edges of waiting for two one-bit-an-edge units, and that is fine: the vector unit does 5% of the block's work. The cost shows in the plot below as two short gaps.
+I kept both slow and simple. One group takes 54 edges of waiting for two one-bit-an-edge units, and that is fine: the vector unit does 5% of the block's work. The cost shows in the plot below as two short gaps.
 
 ## The rules
 
@@ -92,9 +92,9 @@ Every unit reads and writes its rows on fixed edges, listed in `golden.py`. So w
 - each MXU's host ports take one row per edge;
 - module 10's two rules: a `MATMUL` at least N edges after its `LOAD_W`, and the next `LOAD_W` far enough after it.
 
-The hardware checks none of these. A program that breaks one gets a wrong answer and no warning, exactly as in module 11. The model is the contract, and the program is correct when `golden.run()` reports no hazards.
+I built none of these checks into the hardware. A program that breaks one gets a wrong answer and no warning, exactly as in module 11. The model is the contract, and the program is correct when `golden.run()` reports no hazards.
 
-That makes scheduling a search. `golden.Scheduler` takes the instructions in order and puts each one on the earliest edge at which it breaks no rule, given everything placed before it. It is a greedy list scheduler, in order, with no lookahead. It is all this module needs: the order in which you write the instructions does the rest.
+That makes scheduling a search. `golden.Scheduler` takes the instructions in order and puts each one on the earliest edge at which it breaks no rule, given everything placed before it. I kept it a greedy list scheduler, in order, with no lookahead, and it is all this module needs: the order in which you write the instructions does the rest.
 
 ## GPT-2 in INT8
 
@@ -109,7 +109,7 @@ h2 = LayerNorm(x2)
 y  = x2 + (GELU(h2 Wfc + b) Wfc2 + b)
 ```
 
-`data/make_data.py` turns that into integers. Every choice is one the hardware can follow exactly:
+`data/make_data.py` turns that into integers. Every choice I made there is one the hardware can follow exactly:
 - **Every tensor is INT8 with one scale**, chosen from the largest value it takes on three calibration texts. The test text, 32 tokens of a children's story, is not one of them.
 - **LayerNorm's weight and bias fold into the matmul after it.** `NORM` then only has to compute (x − mean) / std.
 - **Weights get one scale per tile of N output columns**, so every `POP` has its own requantisation. That is module 10's POP, unchanged.
@@ -130,10 +130,10 @@ A matmul of T × K by K × C is (K/N + 1) × (C/N) weight tiles, each N × N. Ea
 3. **`MATMUL`** (or `ACC`) the T rows of the input's tile into C;
 4. after the last input tile, **`POP`** the T rows out, requantised, and **move** them to VMEM.
 
-The input tile has to be in A[m] before the `MATMUL`. The mover brings it in N rows at a time, between the weight rows the DMA is writing into the same port. Jobs go round the M MXUs in turn. Three things keep the MXUs busy:
-- **Prefetch.** The DMA for a job is written 2M jobs ahead, so its weights are in W long before they are needed. The W buffer holds four tiles, so this is double buffering twice over.
-- **`LOAD_W` one job ahead.** Module 10's `LOAD_W` takes N edges, and the `MATMUL` must wait for it. Issued in order, that wait would hold up every instruction behind it. Issued one job early, it is over before the `MATMUL` arrives.
-- **No port collisions.** The input chunks for MXU m go out while the DMA is writing to MXU m + M/2. The scheduler would push a collision a few edges later, but a few edges on every chunk add up.
+The input tile has to be in A[m] before the `MATMUL`. The mover brings it in N rows at a time, between the weight rows the DMA is writing into the same port. Jobs go round the M MXUs in turn. Three things I do in the schedule keep the MXUs busy:
+- **Prefetch.** I write the DMA for a job 2M jobs ahead, so its weights are in W long before they are needed. The W buffer holds four tiles, so this is double buffering twice over.
+- **`LOAD_W` one job ahead.** Module 10's `LOAD_W` takes N edges, and the `MATMUL` must wait for it. Issued in order, that wait would hold up every instruction behind it. So I issue it one job early, and it is over before the `MATMUL` arrives.
+- **No port collisions.** I send the input chunks for MXU m while the DMA is writing to MXU m + M/2. The scheduler would push a collision a few edges later, but a few edges on every chunk add up.
 
 Attention is different: the weights come from the block itself. Heads go in waves of four, one per MXU. For S = Q Kᵀ, each transposed block of K goes to W by the mover. The scores are requantised to logits, `SOFTMAX` turns each head's 32 × 32 logits into probabilities, and O = P V uses V's blocks as weights, unchanged.
 
@@ -149,18 +149,18 @@ This ratio, operations per byte fetched, is the **arithmetic intensity**, and it
 - With 64 tokens, each weight row does twice the work. The MXUs become the limit and the DMA idles half the time.
 - With 1 token, which is what generating text looks like, the MXUs would wait for the DMA 97% of the time. This is why large-model inference batches its requests, and why chips spend so much on memory bandwidth.
 
-The schedule reaches 90% of the DMA bound. The rest goes in three places, all visible in the plot:
+My schedule reaches 90% of the DMA bound. The rest goes in three places, all visible in the plot:
 - **Attention**, cycles 249k to 285k. The weights come from the block itself, the matmuls are small (32 × 64 by 64 × 32), and every head waits for its softmax.
 - **The two LayerNorms.** Each `NORM` is 32 groups of 246 edges, and nothing can start until it is done.
 - **Pipeline fill and drain** at every boundary between matmuls.
 
-Module 13's compiler goes after them.
+In module 13, the compiler goes after them.
 
 ## The simulator is the contract, again
 
 The RTL in `hw/12-tpu` matches `golden.run()` exactly. The tests compare the two on every main-memory access and its edge, on main memory afterwards, on `err`, and on the edge `halted` rises. On GPT-2's block that is about a million edges, and Verilator runs it in under a minute. The model checks each unit's arithmetic against NumPy, so agreement on the edges is also agreement on the bits.
 
-The units are small. The mover is a counter, an address adder and an N × N buffer. The vector unit is two counters, a decoder from the group's edge to what happens on it, and the arithmetic. The sequencer is a dozen lines. What makes the core work is the program, and the program is data that can be checked before it runs.
+The units are small. The mover is a counter, an address adder and an N × N buffer. The vector unit is two counters, a decoder from the group's edge to what happens on it, and the arithmetic. The sequencer is a dozen lines. If there is one thing I want you to take from this module, it is this: what makes the core work is the program, and the program is data that can be checked before it runs.
 
 ## Results
 
@@ -196,4 +196,4 @@ The flow's power, 42 mW at the typical corner, has the same caveat as module 11'
 
 ## Now build it
 
-The project is in [`projects/12-tpu`](https://github.com/aloshdenny/OpenTPU/tree/main/projects/12-tpu). You write the mover, the vector unit and the core around them: the sequencer, VMEM and the routing to each MXU's host port. The DMA, the square root, the divider and the exponential table are given, and the MXUs are module 10's. The tests check your core against the model to the edge, first one unit at a time, then a small random block, then GPT-2.
+The project is in [`projects/12-tpu`](https://github.com/aloshdenny/OpenTPU/tree/main/projects/12-tpu). You write the mover, the vector unit and the core around them: the sequencer, VMEM and the routing to each MXU's host port. I give you the DMA, the square root, the divider and the exponential table, and the MXUs are module 10's. The tests check your core against the model to the edge, first one unit at a time, then a small random block, then GPT-2.

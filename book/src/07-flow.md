@@ -1,8 +1,8 @@
 # 07 · From RTL to silicon
 
-Since module 00 you have typed `make harden` and read five numbers at the end. This chapter opens the box. One command ran about 75 steps and a dozen tools, and every step left a report behind. Learn to read those reports and you can tell why a design is slow, big or hot, and what to change. The project hardens module 06's FIFO, then hardens it again and again with one knob changed each time, until it breaks.
+Since module 00 you have typed `make harden` and read five numbers at the end. In this chapter I open the box. One command ran about 75 steps and a dozen tools, and every step left a report behind. Learn to read those reports and you can tell why a design is slow, big or hot, and what to change. The project hardens module 06's FIFO, then hardens it again and again with one knob changed each time, until it breaks.
 
-All the numbers below come from one run: the FIFO with 16 words of 16 bits, a 10 ns clock (100 MHz), on sky130. You will reproduce them.
+All the numbers below come from one run of mine: the FIFO with 16 words of 16 bits, a 10 ns clock (100 MHz), on sky130. You will reproduce them.
 
 ## The flow, step by step
 
@@ -27,11 +27,11 @@ LibreLane numbers its steps and gives each one a folder in `runs/RUN_.../`. The 
 | DRC | Magic, KLayout | Checks the layout against the foundry's rules: widths, spacings, overlaps | 0 errors |
 | LVS | Netgen | Extracts a circuit from the layout and compares it with the netlist | 0 errors |
 
-Two of these numbers deserve a second look. The design grew from 763 cells after synthesis to 1,963 at the end, and from 11,525 µm² to 16,498 µm²: **43% of the area was added after synthesis**, almost all of it buffers. And 521 of those buffers are there to fix **hold** violations, not setup. Both are explained below.
+Two of these numbers deserve a second look. The design grew from 763 cells after synthesis to 1,963 at the end, and from 11,525 µm² to 16,498 µm²: **43% of the area was added after synthesis**, almost all of it buffers. And 521 of those buffers are there to fix **hold** violations, not setup. Both are explained below. If you size a die from the synthesis report alone, you are sizing it for a design much smaller than the one you will route.
 
 ## Standard cells and PDKs
 
-Yosys does not make gates out of nothing. It picks them from a **standard-cell library**: a few hundred pre-drawn cells, each a fixed height, so they line up in rows like books on a shelf. The library we use is `sky130_fd_sc_hd`, SkyWater's high-density library, with rows 2.72 µm tall. A cell's name says what it is:
+Yosys does not make gates out of nothing. It picks them from a **standard-cell library**: a few hundred pre-drawn cells, each a fixed height, so they line up in rows like books on a shelf. The library I use throughout is `sky130_fd_sc_hd`, SkyWater's high-density library, with rows 2.72 µm tall. A cell's name says what it is:
 
 ```
 sky130_fd_sc_hd__dfxtp_2
@@ -48,7 +48,7 @@ The **PDK** (process design kit) is everything a flow needs to know about the pr
 
 ## Reading a timing path
 
-`runs/.../55-openroad-stapostpnr/max_ss_100C_1v60/max.rpt` holds the slowest paths at the slow corner. Here is the worst one, shortened:
+`runs/.../55-openroad-stapostpnr/max_ss_100C_1v60/max.rpt` holds the slowest paths at the slow corner. Here is the worst one from my run, shortened:
 
 ```
 Startpoint: _1222_ (rising edge-triggered flip-flop clocked by clk)
@@ -92,11 +92,11 @@ A chip must work whether it is made a little fast or a little slow, at −40 °C
 
 Each corner is also timed with the wires at their minimum, nominal and maximum resistance and capacitance, which makes nine combinations in all. **Setup** (is the data there before the next edge?) is hardest at the slow corner. **Hold** (does the data stay put just after the edge?) is hardest at the fast corner, where the logic between two flip-flops can be too quick.
 
-One trap: on sky130, LibreLane turns setup violations into errors only at the **typical** corner (hold violations count at every corner). A run that fails setup at the slow corner still finishes, prints its numbers and exits with success. Read the slack yourself. This project's `ppa.summary` counts a run as clean only when the worst slack over all corners is non-negative.
+One trap: on sky130, LibreLane turns setup violations into errors only at the **typical** corner (hold violations count at every corner). A run that fails setup at the slow corner still finishes, prints its numbers and exits with success. My own clock sweep below shows it: the runs at 7.81, 7.38 and 6.5 ns all fail setup at the slow corner, and only the 3 ns run, which fails at the typical corner too, made the flow exit with an error. Read the slack yourself. This project's `ppa.summary` counts a run as clean only when the worst slack over all corners is non-negative.
 
 ## Hold, and the 521 buffers
 
-Every word of the FIFO's memory keeps its value until it is written. In hardware that is a multiplexer in front of each flip-flop, feeding the flip-flop's own output back to its input. From one clock edge to the next, that loop is a flip-flop, a multiplexer and a wire: about 0.4 ns at the typical corner, and less at the fast one. The hold check asks that the new value not arrive before the flip-flop's hold time *plus* the 0.25 ns clock uncertainty *plus* a 0.1 ns repair margin, at every corner, with clock skew working against it. At 269 endpoints it arrived too soon, so the repair step put 521 small buffers (`clkbuf_2`, named `hold1` to `hold521` in the netlist) in those paths just to slow them down. That is about 2,000 µm², 12% of the block. Hold fixing is a large part of the area in any design with many short flip-flop-to-flip-flop paths, and a systolic array (module 08) has thousands of them.
+Every word of the FIFO's memory keeps its value until it is written. In hardware that is a multiplexer in front of each flip-flop, feeding the flip-flop's own output back to its input. From one clock edge to the next, that loop is a flip-flop, a multiplexer and a wire: about 0.4 ns at the typical corner, and less at the fast one. The hold check asks that the new value not arrive before the flip-flop's hold time *plus* the 0.25 ns clock uncertainty *plus* a 0.1 ns repair margin, at every corner, with clock skew working against it. In my run, at 269 endpoints it arrived too soon, so the repair step put 521 small buffers (`clkbuf_2`, named `hold1` to `hold521` in the netlist) in those paths just to slow them down. That is about 2,000 µm², 12% of the block. Hold fixing is a large part of the area in any design with many short flip-flop-to-flip-flop paths, and a systolic array (module 09) has thousands of them.
 
 ## Area
 
@@ -144,7 +144,7 @@ A LibreLane config is a JSON file of variables. The ones you will turn most ofte
 
 ## Utilisation: how full can the die be?
 
-`FP_CORE_UTIL` sizes the die from the area **after synthesis**. But the flow adds 43% more area after that, so the die fills up more than the number says. Here is the FIFO at 10 ns, with the core utilisation swept:
+`FP_CORE_UTIL` sizes the die from the area **after synthesis**. But the flow adds 43% more area after that, so the die fills up more than the number says. When I swept the core utilisation on the FIFO at 10 ns, this is what came back:
 
 | `FP_CORE_UTIL` | Final cells / die | Setup slack | Result |
 |---|---|---|---|
@@ -155,13 +155,15 @@ A LibreLane config is a JSON file of variables. The ones you will turn most ofte
 | 65% | | | detailed placement fails: the cells no longer fit in the rows |
 | 85% | | | global placement fails: 102% utilisation |
 
-A sparse die is not faster: at 25% the cells sit further apart, the wires are longer, and the slack is worse than at 45–60%. A die too full cannot be placed at all, and before that point routing gets congested and slow. Most designs aim for 40–60%.
+A sparse die is not faster: at 25% the cells sit further apart, the wires are longer, and the slack is worse than at 45–60%. A die too full cannot be placed at all, and before that point routing gets congested and slow. Most designs aim for 40–60%. Notice too that every clean run ended 7 or 8 points above the number I asked for. That gap is the area the flow adds after synthesis. At 85%, global placement found the cells needed 102% of the core.
 
 ## The edge: how fast can it go?
 
-Shorten the clock period, and at some point the slow corner fails. The project bisects for that point. Each run takes about a minute, so halving the interval each time matters.
+Shorten the clock period, and at some point the slow corner fails. The project bisects for that point, and you write the bisection. Each run takes about a minute, so halving the interval each time matters.
 
-`make sweep KIND=period` tried seven periods between 3 and 10 ns:
+When I was designing my first chips, I kept a scratch pad of the best local maximum of slack and slew I had found so far, and pushed from there towards the 99th, then the 99.99th percentile. Every mistake went into that pad too. After a while I could look at a design, at how much wiring or how many LUTs it would need, and tell which settings were close enough without overshooting. The sweep in this project is that scratch pad, automated: keep its table, and you will start to see the edge before you run into it.
+
+When I ran `make sweep KIND=period`, it tried seven periods between 3 and 10 ns:
 
 | Period | Slow-corner slack | Typical slack | Cells | Cell area | Power | Result |
 |---|---|---|---|---|---|---|
@@ -179,13 +181,21 @@ The FIFO signs off at 8.03 ns, which is 124.5 MHz. Four things are worth seeing 
 
 **fmax from slack is only an estimate.** `fmax_mhz(10, 1.72)` says 121 MHz, but the true edge is 124.5 MHz: the output delay shrinks with the period, and the simple formula does not know that. It is exact only when nothing else in the constraints scales with the clock.
 
-**The repair cannot fix what it cannot see.** From 10 ns down to 7.38 ns, the netlist does not change at all. The timing repair runs before routing, with the wires *estimated* from the placement, and at 7.38 ns it reported "No setup violations found". Only signoff, with the routed wires extracted, found −0.38 ns. At 6.5 ns the repair saw the problem and upsized 35 cells, and at 3 ns it resized 901 cells and added 81 buffers, but neither was enough.
+**The repair cannot fix what it cannot see.** In my sweep, from 10 ns down to 7.38 ns, the netlist does not change at all. The timing repair runs before routing, with the wires *estimated* from the placement, and at 7.38 ns it reported "No setup violations found". Only signoff, with the routed wires extracted, found −0.38 ns. At 6.5 ns the repair saw the problem and upsized 35 cells, and at 3 ns it resized 901 cells and added 81 buffers, but neither was enough.
 
 **Power follows the clock.** With the netlist unchanged, power grows exactly with frequency: 4.24 mW × 10 / 8.03 = 5.28 mW. At 3 ns it is 16.1 mW, more than the 14.1 mW that scaling alone would give, because the repair made the cells bigger.
 
 ## Nix, again
 
-Every number in this chapter depends on the exact versions of Yosys, OpenROAD and the PDK. Another OpenROAD release places cells differently, and the slack moves by tenths of a nanosecond. `flake.lock` pins all of them, so `nix develop` gives you the same tools, and the same numbers, that produced this chapter. When a result changes, you know it is your design that changed.
+Every number in this chapter depends on the exact versions of Yosys, OpenROAD and the PDK. Another OpenROAD release places cells differently, and the slack moves by tenths of a nanosecond. `flake.lock` pins all of them, so `nix develop` gives you the same tools, and the same numbers, that I used for this chapter. When a result changes, you know it is your design that changed.
+
+## Rules of thumb
+
+- **Before you size a die, add about 43% to the area synthesis reports.** On my FIFO, synthesis said 11,525 µm² and the routed block was 16,498 µm², almost all of the difference buffers. The 521 hold buffers alone were about 12% of the block, and a design with more short flip-flop-to-flip-flop paths will need more.
+- **Before you push `FP_CORE_UTIL` up, stop at 60% and expect the final figure about 8 points higher.** My FIFO was clean at 60% (68% final), and detailed placement failed at 65%. Going the other way does not help either: at 25% the slack was worse than at 45–60%.
+- **Before you believe a run passed, read the worst slack over every corner yourself.** Three of my period-sweep runs failed setup at the slow corner, and LibreLane finished each one with success.
+- **Before you trust the pre-route repair, wait for signoff.** At 7.38 ns the repair reported "No setup violations found", and signoff, with the routed wires, found −0.38 ns.
+- **Before you start bisecting the clock, predict the edge from the worst path at a relaxed period.** My worst path at 10 ns predicted a period of at least 7.85 ns. The bisection found 7.81 ns failing by 0.03 ns and 8.03 ns clean. The simple fmax-from-slack formula said 121 MHz; the real edge was 124.5 MHz. Predict first, and the bisection only has to confirm it.
 
 ## Now build it
 

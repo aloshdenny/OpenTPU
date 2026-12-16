@@ -1,6 +1,6 @@
 # 02 · How a CPU works
 
-A CPU is a machine that reads a list of instructions and carries them out, one after another. In this chapter you build one: a small 16-bit CPU with eight instructions, plus the assembler that turns text into its machine code. It is deliberately simple. Then we look at everything real CPUs add on top of it, and why nearly all of that extra machinery is guessing.
+A CPU is a machine that reads a list of instructions and carries them out, one after another. In this chapter you build one: a small 16-bit CPU with eight instructions, plus the assembler that turns text into its machine code. I kept it deliberately simple. Then I'll take you through everything real CPUs add on top of it, and why nearly all of that extra machinery is guessing.
 
 Your CPU comes back in module 11. There it stops being the whole computer and becomes the control processor that tells the matrix units what to do.
 
@@ -8,7 +8,7 @@ Your CPU comes back in module 11. There it stops being the whole computer and be
 
 A program is a list of numbers in memory. Each number is an **instruction**: a few bits say which operation to perform (the **opcode**), and the rest say which registers or constants to use. The list of instructions a CPU understands, and how they are encoded, is its **instruction set architecture** (ISA). The ISA is the contract between the hardware and everyone who writes software for it.
 
-Our ISA has eight registers, `r0` to `r7`, each 16 bits wide, and eight instructions. Every instruction is exactly one 16-bit word:
+This ISA has eight registers, `r0` to `r7`, each 16 bits wide, and eight instructions. Every instruction is exactly one 16-bit word:
 
 | Op | Instruction | Meaning |
 |---|---|---|
@@ -40,7 +40,7 @@ The **decoder** sits between the two. It reads an instruction word and produces 
 
 ## Fetch, decode, execute
 
-Our CPU runs each instruction through six steps, one state of a state machine per step:
+The CPU runs each instruction through six steps, one state of a state machine per step:
 
 ```
 FETCH → DECODE → REQUEST → WAIT → EXECUTE → UPDATE → (back to FETCH)
@@ -55,7 +55,7 @@ FETCH → DECODE → REQUEST → WAIT → EXECUTE → UPDATE → (back to FETCH)
 | EXECUTE | The ALU computes |
 | UPDATE | Write the result to a register, then move `pc` on (or branch), or halt |
 
-This is a **multi-cycle** CPU: one instruction takes several clock cycles, and only one instruction is in flight at a time. The state machine follows the design of [tiny-gpu](https://github.com/adam-maj/tiny-gpu) by Adam Majmudar, which uses the same six steps for every thread of a small GPU. You will meet that idea again in module 05.
+This is a **multi-cycle** CPU: one instruction takes several clock cycles, and only one instruction is in flight at a time. I modelled the state machine on [tiny-gpu](https://github.com/adam-maj/tiny-gpu) by Adam Majmudar, which uses the same six steps for every thread of a small GPU. You will meet that idea again in module 05.
 
 ### Memories with a handshake
 
@@ -78,7 +78,7 @@ Six cycles per instruction is slow. A modern CPU core averages several instructi
 
 ### Pipelining
 
-Our CPU leaves most of its hardware idle: while it fetches, the ALU does nothing. A **pipeline** overlaps instructions, like an assembly line. Instruction 1 executes while instruction 2 decodes and instruction 3 is fetched. A classic 5-stage pipeline (fetch, decode, execute, memory, write-back) can finish one instruction per cycle.
+Your CPU leaves most of its hardware idle: while it fetches, the ALU does nothing. A **pipeline** overlaps instructions, like an assembly line. Instruction 1 executes while instruction 2 decodes and instruction 3 is fetched. A classic 5-stage pipeline (fetch, decode, execute, memory, write-back) can finish one instruction per cycle.
 
 But instructions depend on each other, and overlapping them causes **hazards**:
 
@@ -101,7 +101,16 @@ When one instruction waits for a cache miss, the instructions after it that do n
 
 Look at a die photo of a modern CPU core and most of the area is caches, predictors and out-of-order bookkeeping. The adders and multipliers that do the actual arithmetic are a small fraction. **A CPU spends most of its silicon guessing**, so that one thread of unpredictable code runs fast.
 
-That is the right trade for a web browser. It is the wrong trade for a neural network, whose next billion operations are known before it starts. The rest of the course builds the opposite machine: one that guesses nothing, spends its silicon on arithmetic, and lets software decide everything in advance. Our six-state CPU, with its exact timing contract, is the first step in that direction.
+That is the right trade for a web browser. It is the wrong trade for a neural network, whose next billion operations are known before it starts. The rest of the course builds the opposite machine: one that guesses nothing, spends its silicon on arithmetic, and lets software decide everything in advance. Your six-state CPU, with its exact timing contract, is the first step in that direction.
+
+## Rules of thumb
+
+The first three come from taking this CPU to silicon (Part D of the project README).
+
+- **Before you pick a footprint, count the flip-flops.** The Tiny Tapeout top keeps its 16 words of program and 8 of data in 384 flip-flops, and they take most of the area. When I squeezed it into 2×2 tiles, the long wires broke the slew and timing limits. It now uses 3×2 tiles (508 × 225 µm) and a 25 ns clock.
+- **Before you let the resizer choose buffers, take sky130's delay cells off its list.** Left alone, it used the delay cells (`clkdlybuf4s*`, `dlymetal6s*`) as fanout buffers and the delay gates (`dlygate*`) for hold fixing. They are deliberately slow: when I hardened this CPU, chains of them added several ns to its critical path and broke the slew limit. Every flow now excludes them in `tools/harden.py`.
+- **Keep fanout low and give the slew repair a margin.** The resizer also leaned on the weakest buffers (`buf_1`, `clkbuf_1`), whose output slew breaks the limit at the slow corner once a net is long. A fanout limit of 6 (default 10) and a 30% slew margin (default 20%) kept slew and timing clean at the slow corner, and are the course-wide defaults from here on.
+- **Write the timing contract before the state machine.** With a formula like the one above, a test can hold the hardware to it, cycle for cycle. Modules 10 to 12 check their RTL edge for edge against a Python model in the same way.
 
 ## Now build it
 

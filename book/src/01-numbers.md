@@ -13,7 +13,7 @@ Everything on the chip is made of a handful of logic gates. In CMOS, each gate i
 | OR | either input is 1 | `a \| b` |
 | XOR | the inputs differ | `a ^ b` |
 
-A gate is not instant. Its output changes some tens of picoseconds after its inputs do, and that delay adds up along every path through the logic. **The longest path decides how fast the chip can be clocked.** Keep that sentence in mind: it explains almost every design choice in this course.
+A gate is not instant. Its output changes some tens of picoseconds after its inputs do, and that delay adds up along every path through the logic. **The longest path decides how fast the chip can be clocked.** Keep that sentence in mind: it explains almost every design choice I made in this course.
 
 ## Adding
 
@@ -109,7 +109,14 @@ The rule that matters most for hardware is to **round once.** Compute the exact 
 
 ### Our rules
 
-Real FPUs spend a lot of logic on subnormals. Our accelerator does what most AI hardware does: it **flushes subnormals to zero**. A subnormal input reads as zero, and a result too small to be normal becomes zero. The full rules are at the top of `formats.py`. Every module from here on uses them.
+Real FPUs spend a lot of logic on subnormals. The accelerator you'll build does what most AI hardware does: it **flushes subnormals to zero**. A subnormal input reads as zero, and a result too small to be normal becomes zero. The full rules are at the top of `formats.py`. Every module from here on uses them.
+
+## Rules of thumb
+
+- **Before you write any hardware, make the reference model exact.** Every later module is tested against `formats.py`, so a mistake here turns up everywhere. That is why the BF16 tests compute every expected result with exact fractions.
+- **Before you hand-build an arithmetic block, harden the synthesiser's version next to it.** When I built module 08's INT8 MAC, Yosys's own multiplier reached 66 MHz at the slow corner, against 50 MHz with my Booth multiplier and 46 MHz with the array multiplier. It paid for that in area: 11,965 µm² against 7,875 and 7,856. This project's `builtin32` flow is that baseline for adders.
+- **Before you size a die from the synthesis report, leave room for what the flow adds.** When I took module 06's FIFO through the flow in module 07, it grew from 11,525 µm² after synthesis to 16,498 µm² at the end: 43% more, almost all of it buffers. A design that misses timing grows more, as one of your adders will show you.
+- **Size an accumulator from the worst case.** Each INT8 product can be as large as (−128) × (−128) = 16,384, and module 08 works out that INT32 is safe for a dot product of up to 131,071 of them, even when every one is that worst case. Work the width out with `acc_bits` before you write the RTL.
 
 ## Now build it
 

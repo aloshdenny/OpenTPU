@@ -1,6 +1,6 @@
 # 05 · Moving the scheduler into software
 
-Module 04 showed where non-determinism comes from: hardware that decides, at run time, what to do next. This chapter takes those decisions away from the hardware one at a time and hands them to the compiler. At the end of that ladder is a machine whose program is a timetable: every unit's work on every cycle, fixed before it runs. That is the machine the rest of this course builds, and this chapter is its core idea.
+Module 04 showed where non-determinism comes from: hardware that decides, at run time, what to do next. In this chapter I take those decisions away from the hardware one at a time and hand them to the compiler. At the end of that ladder is a machine whose program is a timetable: every unit's work on every cycle, fixed before it runs. That is the machine I build with you in the rest of this course, and this chapter is its core idea.
 
 ## Scheduling
 
@@ -46,7 +46,7 @@ The ladder is not free. Moving down it, you give up:
 
 ## The project, in numbers
 
-The project gives you three machines with the same instruction set and the same units: rungs 2, 3 and 6. You write the same 8-element dot product for each, and predict its cycle count by hand before running it. With the reference programs:
+The project gives you three machines with the same instruction set and the same units: rungs 2, 3 and 6. You write the same 8-element dot product for each, and predict its cycle count by hand before running it. Here is what my reference programs take:
 
 | Machine | Cold cache | Warm cache | What decides the time |
 |---|---|---|---|
@@ -56,7 +56,7 @@ The project gives you three machines with the same instruction set and the same 
 
 Two things stand out.
 
-**Rung 3 is the fastest machine when nothing misses and the slowest when everything does.** A miss freezes every unit, and the bundles were packed on the assumption that loads take 2 cycles. A static schedule is only as good as the memory's promise. Rung 6 replaces the cache with a scratchpad, and so keeps the 22 cycles every time.
+**Rung 3 is the fastest machine when nothing misses and the slowest when everything does.** My VLIW program took 22 cycles warm and 150 cold, 11 cycles worse than the plain in-order loop. A miss freezes every unit, and the bundles were packed on the assumption that loads take 2 cycles. A static schedule is only as good as the memory's promise. Rung 6 replaces the cache with a scratchpad, and so keeps the 22 cycles every time.
 
 **Rung 3 trusts the compiler, and rung 6 checks it.** Move one multiply a cycle too early. On rung 3 the program runs and returns a wrong sum: the multiply read a register before its load had arrived. On rung 6 the simulator refuses the timetable and names the line, the register and the cycle on which the value arrives. Because every latency is fixed, a timetable can be **checked completely, before it runs.**
 
@@ -66,9 +66,15 @@ Once a machine is fully specified, three things become possible.
 
 1. **A schedule can be proved.** The simulator does not sample a few runs and hope. It checks every operation against every rule, and either the timetable is legal or it is not. That is a proof, not a test.
 2. **A schedule can be searched for.** Since the cycle count is known exactly, a compiler can try many schedules and keep the fastest. Nothing about the score is noisy.
-3. **The programmer can be anyone, or anything.** A human, a compiler, or an AI agent can write the timetable. It does not matter who wrote it, because the simulator checks it. **The AI writes the kernel, and the simulator proves it.** The project's last exercise asks you to try exactly that.
+3. **The programmer can be anyone, or anything.** A human, a compiler, or an AI agent can write the timetable. It does not matter who wrote it, because the simulator checks it. **The AI writes the kernel, and the simulator proves it.** I end the project with an exercise that asks you to try exactly that.
 
-The rest of the course builds this machine: the arithmetic units (module 08), the systolic array (09), the MXU with fixed latencies (10), a core that runs a timetable (11 and 12), and the compiler that writes it (13).
+In the rest of the course I build this machine with you: the arithmetic units (module 08), the systolic array (09), the MXU with fixed latencies (10), a core that runs a timetable (11 and 12), and the compiler that writes it (13).
+
+## Rules of thumb
+
+- **Before you pack a static schedule, find out what the memory promises.** My rung 3 bundles assumed every load takes 2 cycles: 22 cycles warm, 150 cold. A static schedule needs a scratchpad under it.
+- **Before you run a program, write down how many cycles it will take.** The project makes you do this: within 10% on rungs 2 and 3, and exact on rung 6. On a timetable machine there is nothing else to know, so a wrong prediction means you have misread the machine, not that it was unlucky.
+- **Before you debug a wrong answer on a machine that checks nothing, ask whether you could make it check.** A multiply one cycle early gives rung 3 a wrong sum and no error. Rung 6 names the line, the register and the cycle. Fixed latencies are what make that check possible.
 
 ## Now build it
 

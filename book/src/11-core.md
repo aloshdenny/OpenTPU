@@ -1,19 +1,19 @@
 # 11 · A deterministic core
 
-Module 10's MXU does nothing until something hands it instructions, at the right edges, and fetches its operands from memory. On a real chip that something is a small processor next to the array. Here it is the CPU you built in module 02, unchanged.
+Module 10's MXU does nothing until something hands it instructions, at the right edges, and fetches its operands from memory. On a real chip that something is a small processor next to the array. Here I use the CPU you built in module 02, unchanged.
 
 The core in this module is that CPU with three things on its data bus:
 - a **scratchpad**, a small memory for the program's own numbers;
 - the **MXU** of module 10;
 - a **DMA engine**, which moves rows between main memory and the MXU's buffers.
 
-What it does not have matters as much. There is no cache, no interrupt, and no instruction that waits for anything. Every instruction takes the same number of cycles every time, and the MXU and the DMA keep module 10's promise: every instruction has a fixed, documented timing. So the whole core is deterministic. Given a program and its loop counts, you can say on which edge each MXU instruction starts and on which edge the core halts, before it runs.
+What I left out matters as much. There is no cache, no interrupt, and no instruction that waits for anything. Every instruction takes the same number of cycles every time, and the MXU and the DMA keep module 10's promise: every instruction has a fixed, documented timing. So the whole core is deterministic. Given a program and its loop counts, you can say on which edge each MXU instruction starts and on which edge the core halts, before it runs.
 
-The project ends with a two-layer MLP classifying MNIST digits on the core, bit-exact against NumPy, in a number of cycles predicted to the edge.
+By the end of the project you will have a two-layer MLP classifying MNIST digits on the core, bit-exact against NumPy, in a number of cycles predicted to the edge.
 
 ## The memory map
 
-The module 02 CPU knows two things about the outside world: it fetches instructions, and it loads and stores 16-bit words at 16-bit addresses. Everything else has to be reached through those loads and stores. So the core gives some addresses a special meaning:
+The module 02 CPU knows two things about the outside world: it fetches instructions, and it loads and stores 16-bit words at 16-bit addresses. Everything else has to be reached through those loads and stores. So I gave some addresses a special meaning:
 
 | Addresses | What is there |
 |---|---|
@@ -23,7 +23,7 @@ The module 02 CPU knows two things about the outside world: it fetches instructi
 
 This is **memory-mapped I/O**, and it is how most processors talk to the devices around them. The Nand2Tetris computer reaches its screen and keyboard the same way. The CPU does not change at all: a store to `0xFFFF` is an ordinary store, and the core decides what it means.
 
-The control registers sit at the very top of the address space for a reason. The CPU's `ld` and `st` take an offset from −64 to 63, and a program can keep `r0` at 0. Then `st r1, -1(r0)` writes address `0xFFFF`, and the whole control block is reachable without building a 16-bit address first:
+I put the control registers at the very top of the address space for a reason. The CPU's `ld` and `st` take an offset from −64 to 63, and a program can keep `r0` at 0. Then `st r1, -1(r0)` writes address `0xFFFF`, and the whole control block is reachable without building a 16-bit address first:
 
 | Offset | Name | A store here |
 |---|---|---|
@@ -37,7 +37,7 @@ The control registers sit at the very top of the address space for a reason. The
 | −8 .. −12 | `MX_DST`, `MX_ROWS`, `MX_SCALE`, `MX_SHIFT`, `MX_ACT` | sets the MXU's other operands |
 | −13, −14 | `DMA_MAIN`, `DMA_ROWS` | sets the DMA's main-memory row and its row count |
 
-An MXU instruction has seven fields and the CPU stores one 16-bit word at a time. Instead of storing all seven every time, the core keeps the ones that rarely change (the destination, the row count, the requantisation) in **settings** registers, and the store that issues an instruction carries only its first operand. In a tiled matmul only the A row and the W row change from one instruction to the next, so a `MATMUL` costs one store.
+An MXU instruction has seven fields and the CPU stores one 16-bit word at a time. Instead of storing all seven every time, I keep the ones that rarely change (the destination, the row count, the requantisation) in **settings** registers, and the store that issues an instruction carries only its first operand. In a tiled matmul only the A row and the W row change from one instruction to the next, so a `MATMUL` costs one store.
 
 ## A store is an issue
 
@@ -64,11 +64,11 @@ The engine streams: it asks for one row per edge without waiting for the first a
 
 Real DRAM refreshes itself, and it is quicker when consecutive reads fall in the same row of its cells. Its latency varies. A deterministic chip has two answers. It can keep everything it needs in on-chip SRAM, as Groq's chips do, or it can add a buffer on the way in that hides the variation behind a fixed, worst-case latency. Either way, what the compiler sees is a fixed number.
 
-The DMA writes into the MXU's buffers through the host ports of module 10. Module 10 said the host may use those ports only while the MXU is idle. That was a rule for a host that knows nothing of the MXU's timing. The DMA here runs *while* the MXU computes, on other rows, which is the whole point of it. Flip-flop buffers have as many ports as you write, so two writes to different rows of A on the same edge are fine. Keeping them on different rows is the program's job.
+The DMA writes into the MXU's buffers through the host ports of module 10. In module 10 I told you the host may use those ports only while the MXU is idle. That was a rule for a host that knows nothing of the MXU's timing. The DMA here runs *while* the MXU computes, on other rows, which is the whole point of it. Flip-flop buffers have as many ports as you write, so two writes to different rows of A on the same edge are fine. Keeping them on different rows is the program's job.
 
 ## No status register
 
-The MXU knows when it is busy, and so does the DMA. The CPU cannot ask either of them: there is no status register to read, on purpose. A loop that reads "busy?" until the answer is no would make the program's timing depend on the hardware's state, and that is exactly the uncertainty this design removes. Instead, the program has to know. These are the rules it must keep:
+The MXU knows when it is busy, and so does the DMA. The CPU cannot ask either of them: there is no status register to read, and I left it out on purpose. A loop that reads "busy?" until the answer is no would make the program's timing depend on the hardware's state, and that is exactly the uncertainty this design removes. Instead, the program has to know. These are the rules it must keep:
 
 1. An instruction may issue only when its unit is free: the MXU's weight unit, its stream unit, or the DMA.
 2. A read of a buffer row or a main-memory row comes after the write it needs.
@@ -86,7 +86,7 @@ That sounds harsh, but every rule is about edges, and every edge is known before
 
 It returns the edge on which the core reports `halted`: once the CPU has halted *and* the MXU and the DMA have nothing left to do. The RTL must match `run()` on every main-memory access, on the edge of each one, and on that final edge.
 
-A model that checks the rules can also schedule. `golden.pad_until_legal()` takes a straight-line program and, before any store that would break a rule, inserts `add r0, r0, r0` instructions (6 cycles of nothing) until the model is happy. Each store waits only as long as it must. That is a compiler in a dozen lines, with the simulator as its oracle. It is not a clever compiler: it never reorders anything, and module 13 does better.
+A model that checks the rules can also schedule. `golden.pad_until_legal()` takes a straight-line program and, before any store that would break a rule, inserts `add r0, r0, r0` instructions (6 cycles of nothing) until the model is happy. Each store waits only as long as it must. That is a compiler in a dozen lines, with the simulator as its oracle. It is not a clever compiler: I wrote it to never reorder anything, and module 13 does better.
 
 ## The MLP
 
@@ -114,7 +114,7 @@ Then four `POP`s requantise the hidden layer, apply ReLU and write it into A. Th
 
 The count is 5,578 × 6 = 33,468 edges for the CPU, plus 57 more for the last DMA to finish. Any 32 digits take exactly as long, because nothing in the core looks at the data to decide what to do next. `test_model.py` checks two batches and gets 33,525 both times.
 
-That claim is only as good as the model behind it, and the model once got it wrong. The first version of the compiler built the address 4096 in the register that held the row count for the first input block, so that block was copied with 0 rows. The model started its buffers at 0, and that first block is the top-left corner of every image, which is always blank. So the model computed the right answer from a buffer that the real hardware had never written. The RTL read X, and the test said so. Since then the model also checks rule 4: a read of a buffer row nothing has written is reported. An exact model is a good oracle only if it also checks every assumption it makes.
+That claim is only as good as the model behind it, and my model once got it wrong. The first version of my compiler built the address 4096 in the register that held the row count for the first input block, so that block was copied with 0 rows. I had the model start its buffers at 0, and that first block is the top-left corner of every image, which is always blank. So the model computed the right answer from a buffer that the real hardware had never written. The RTL read X, and the test said so. Since then the model also checks rule 4: a read of a buffer row nothing has written is reported. What I took from it: an exact model is a good oracle only if it also checks every assumption it makes.
 
 ## Where the cycles go
 
@@ -124,14 +124,14 @@ That claim is only as good as the model behind it, and the model once got it wro
 | The DMA | 6,441 | 19% |
 | The CPU | 33,468 | 100% |
 
-The array does 813,056 useful multiply-adds in 33,525 edges, 38% of its peak of 64 per edge. **The CPU is the bottleneck.** Each inner tile is nine instructions: four for the DMA prefetch, two for the `LOAD_W`, three for the `MATMUL`. Nine instructions take 54 cycles, but a `MATMUL` of 32 rows keeps the array busy for only 32. Every fourth tile also issues the next input block, and its loop ends there, so a tile averages about 84 cycles.
+The array does 813,056 useful multiply-adds in 33,525 edges, 38% of its peak of 64 per edge. Adding it up, the answer was plain: **the CPU is the bottleneck.** Each inner tile is nine instructions: four for the DMA prefetch, two for the `LOAD_W`, three for the `MATMUL`. Nine instructions take 54 cycles, but a `MATMUL` of 32 rows keeps the array busy for only 32. Every fourth tile also issues the next input block, and its loop ends there, so a tile averages about 84 cycles.
 
-Three things would help:
+I see three things that would help:
 - **More rows per `MATMUL`.** With B = 64 a tile's 54 cycles would be fully used. But the A buffer holds 256 rows, and this layout needs 8B of them: two input slots, four hidden blocks and two score blocks.
 - **A cheaper issue.** Most of those nine instructions only build operands. A processor that issues a whole MXU instruction in one cycle, or a queue of instructions the MXU works through on its own, would leave the array busy. This is why TPU v1 took large CISC instructions from its host, and why Groq's chips issue wide VLIW words.
-- **A better schedule.** The program waits 30 cycles after each input-block DMA, because the next weight DMA cannot start until it finishes. Moving the input DMA to where the DMA engine is idle anyway would remove the wait.
+- **A better schedule.** The program waits 30 cycles after each input-block DMA, because the next weight DMA cannot start until it finishes. Moving the input DMA to where the DMA engine is idle anyway would remove the wait. I left that one for you in the project's Going further list.
 
-Module 12 puts several MXUs behind one controller, so the issue path matters even more there. Module 13 writes the compiler that does the scheduling properly.
+In module 12 I put several MXUs behind one controller, so the issue path matters even more there. In module 13 you write the compiler that does the scheduling properly.
 
 ## Results
 
@@ -148,11 +148,20 @@ Module 12 puts several MXUs behind one controller, so the issue path matters eve
 | DRC, LVS | 0, 0 | 0, 0 |
 | Slew violations | 3, at the slow corner only | 0 |
 
-**The CPU, the scratchpad, the DMA engine and the control registers together add 14,509 µm², 3% of the MXU.** This is the lesson of the module in one number: the control that makes the MXU useful is almost free. What costs area is storage and arithmetic. The cost of a weak controller shows up in time instead: the array sat idle for 62% of the MNIST run.
+**The CPU, the scratchpad, the DMA engine and the control registers together add 14,509 µm², 3% of the MXU.** For me this is the lesson of the module in one number: the control that makes the MXU useful is almost free. What costs area is storage and arithmetic. The cost of a weak controller shows up in time instead: the array sat idle for 62% of the MNIST run.
 
-The three slew violations are on one net, the clock from its pin to the root clock buffer. They miss the 0.75 ns limit by 0.1 ns at the slow corner (100 °C, 1.60 V), and pass at the others. Placement made it worse: the die is a little larger than `mxu4`'s, and the root buffer sits farther from the pin. Shrinking the die, which usually helps wire length, made it worse here, with 26 and 32 violations at 45% and 50% utilisation, and so did a smaller root buffer, with 6. Fixing it properly means moving the clock pin to the middle of an edge near the core, which is left as an exercise.
+The three slew violations are on one net, the clock from its pin to the root clock buffer. They miss the 0.75 ns limit by 0.1 ns at the slow corner (100 °C, 1.60 V), and pass at the others. Placement made it worse: the die is a little larger than `mxu4`'s, and the root buffer sits farther from the pin. I tried shrinking the die, which usually helps wire length, and it made things worse here, with 26 and 32 violations at 45% and 50% utilisation. So did a smaller root buffer, with 6. Fixing it properly means moving the clock pin to the middle of an edge near the core, which I have left as an exercise.
 
-The power estimate, 17 mW, is not comparable with `mxu4`'s 82 mW. The flow estimates power without a simulation trace, by assuming every input pin toggles at a fixed rate. In `mxu4` the data inputs drive the array directly. In the core they are memory and instruction pins, and the array's inputs come from registers several stages in, where the estimate assumes much less switching. A real figure needs a simulation trace; getting one is an exercise in the project.
+The power estimate, 17 mW, is not comparable with `mxu4`'s 82 mW. The flow estimates power without a simulation trace, by assuming every input pin toggles at a fixed rate. In `mxu4` the data inputs drive the array directly. In the core they are memory and instruction pins, and the array's inputs come from registers several stages in, where the estimate assumes much less switching. A real figure needs a simulation trace; I left getting one as an exercise in the project.
+
+## Rules of thumb
+
+These are the ones this module taught me. Keep them in mind before you start the project.
+
+- **Before you trust a model's answer, make it check every assumption it makes.** When I wrote the MLP compiler, it built 4096 in the register holding the first block's row count, so the block was copied with 0 rows. My model read the never-written buffer as zeros and still got the right answer, because that block is always blank. Only the RTL, reading X, gave it away.
+- **Before you blame the array or the memory for a slow run, count how many edges each unit is busy.** When I ran the MNIST MLP, the MXU was idle 62% of the time. The array was fine: the CPU took nine instructions, 54 cycles, to issue a `MATMUL` that ran for 32.
+- **Before you trim the controller to save area, compare it with the array.** When I hardened `core4`, the CPU, the scratchpad, the DMA engine and the control registers together added 3% of the MXU's area. A weak controller saves almost nothing in area and costs you in time.
+- **Before you shrink the die to fix a violation, find out which net it is on.** When I had three slew violations in `core4`, all on the clock net from its pin to the root buffer, going to 45% and 50% utilisation gave 26 and 32, and a smaller root buffer gave 6. The proper fix is where the pin sits, not how tight the placement is.
 
 ## Now build it
 

@@ -91,9 +91,17 @@ Every project's top level uses the [Tiny Tapeout](https://tinytapeout.com) pin i
 
 Issues and pull requests are welcome, especially fixes to the chapters and new tests. CI runs every project's tests against `hw/` on every push.
 
-## History
+## Why I built OpenTPU
 
-OpenTPU continues the open-source work that began in July 2024 as [superfloat](https://github.com/superfloat/superfloat). That repository has moved to the Superfloat organisation, and OpenTPU is now where the open-source line is maintained.
+I began curating OpenTPU as an open-source cousin to [SuperFloat](https://github.com/superfloat/superfloat), which has now moved to its own self-maintained repo.
+
+The vision for OpenTPU is to create as simple an entrypoint as possible for early VLSI enthusiasts to tape out. In uni, one of my seniors, who was working on his capstone micro-architecture project, called me up, and we spoke for probably the better part of two hours about why our department should have its own Silicon Club. I think it was mostly fueled by our common spite for childish webapp projects and crappy slideshows.
+
+My personal journey through learning VLSI was jagged. Coming from a CS background, I had absolutely no reason to dig into chip design. It was instead a personal hobby project that piqued my interest in custom accelerators. I was unemployed too, so I had a lot of time to kill. I still remember how I couldn't make sense of any of those YouTube tutorials or the Nix docs on setting up OpenROAD/OpenLane. Then, while scrolling through LinkedIn, I came across a chip designer who had just done their first tapeout.
+
+I read through their blog and immediately felt small. Maybe I should just back out. I think the little ounce of confidence in me is what made me message them. What happened next was a three-month journey of blossoming mentorship that taught me more than a four-year degree would have. It was the definition of locked-in.
+
+I'm grateful that, after two years of conversations, calls and self-learning, I'm able to present a well-documented roadmap for indie devs and hobbyists alike to tinker with their own accelerators for personal development. Have fun, and cheers!
 
 ## Licence
 

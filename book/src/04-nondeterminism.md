@@ -1,12 +1,12 @@
 # 04 · Where non-determinism comes from
 
-Run the same program on the same input twice. On most computers you get the same answer, but not always in the same time. On a GPU, you sometimes do not even get the same answer. This chapter traces both kinds of non-determinism to their sources: **timing** (how long the work takes) and **numerical** (what the work produces). In the project you add a cache to module 02's CPU and watch one program's cycle count scatter, then sum one list of numbers a thousand ways and get 125 different results.
+Run the same program on the same input twice. On most computers you get the same answer, but not always in the same time. On a GPU, you sometimes do not even get the same answer. In this chapter I trace both kinds of non-determinism to their sources: **timing** (how long the work takes) and **numerical** (what the work produces). In the project you add a cache to module 02's CPU and watch one program's cycle count scatter, then sum one list of numbers a thousand ways and get 125 different results.
 
 ## Timing: when the same work takes different times
 
 Module 02's CPU has a timing contract. Every instruction takes `Li + 4 + W` cycles, and with fixed memory latencies you can predict the cycle count of any program exactly. Real processors break that contract in many ways. Every one of them is a mechanism that makes the **average** case faster by reacting to what is happening at run time.
 
-**Caches.** A load that hits takes a few cycles, and a load that misses takes hundreds. Whether it hits depends on everything that ran before: this program, the last one, the operating system, the other process on the same core. The project measures exactly this.
+**Caches.** A load that hits takes a few cycles, and a load that misses takes hundreds. Whether it hits depends on everything that ran before: this program, the last one, the operating system, the other process on the same core. I built the project to measure exactly this.
 
 **DRAM refresh.** DRAM stores bits as charge in tiny capacitors that leak, so every row must be rewritten periodically. A DDR4 chip refreshes every 7.8 µs on average and is busy for a few hundred nanoseconds each time. A load that arrives then waits.
 
@@ -39,7 +39,7 @@ A single thread adding left to right always gets the same answer. Parallel hardw
 - **Atomics.** When thousands of threads each add into one memory location with an atomic add, the additions happen in whatever order the threads arrive. That order changes from run to run.
 - **Batch shape.** An inference server batches requests from different users together. A kernel may choose a different reduction strategy for a batch of 3 than for a batch of 64, so your request's result can depend on who else was using the server. Researchers at Thinking Machines showed in 2025 that this lack of **batch invariance** is the main reason large-model inference gives different outputs for the same prompt.
 
-**Integers do not have this problem.** Integer addition is associative, even when it overflows: two's-complement wrap-around gives the same bits in any order. INT8 products summed into a 32-bit integer are exact in any order. That is one reason this course builds INT8 hardware first.
+**Integers do not have this problem.** Integer addition is associative, even when it overflows: two's-complement wrap-around gives the same bits in any order. INT8 products summed into a 32-bit integer are exact in any order. That is one reason I build INT8 hardware first in this course.
 
 ## Why it matters
 
@@ -66,12 +66,18 @@ Every row moves a decision from the hardware, at run time, to software, before t
 
 ## What the project shows
 
-The project measures both kinds of non-determinism on hardware you can see all of.
+The project measures both kinds of non-determinism on hardware you can see all of. Here is what I got when I ran it.
 
 - Module 02's CPU with no cache runs the dot product in **429 cycles** every time, whatever ran before.
-- With an 8-line cache, `a[i]` and `b[i]` map to the same line and evict each other on every iteration: **463 cycles**, slower than no cache at all. If other programs ran first, the count lands anywhere from 438 to 463.
+- When I added an 8-line cache, the dot product got slower. `a[i]` and `b[i]` map to the same line and evict each other on every iteration: **463 cycles**, slower than no cache at all. If other programs ran first, the count lands anywhere from 438 to 463.
 - With a 16-line cache, a warm run takes **383 cycles** and a cold one 463. After 1,000 different programs, the dot product took 10 different cycle counts.
 - 4,096 FP32 numbers summed in 1,000 random orders, as atomics would, give **125 different results**, up to 123 ulps apart. Summed as INT8 products into an integer, every order gives the same answer.
+
+## Rules of thumb
+
+- **Before you add a cache to make something faster, work out which addresses share a line.** When I put an 8-line direct-mapped cache on module 02's CPU, `a[i]` and `b[i]` threw each other out on every iteration, and the dot product took 463 cycles against 429 with no cache.
+- **Before you quote one cycle count for code behind a cache, run it after other programs.** My 16-line cache gave 383 cycles warm, 463 cold and 10 different counts after 1,000 programs. A warm run beat no cache, but a cold one was 34 cycles slower. If you need a bound, the bound is the bad case.
+- **Before you compare two float results bit for bit, fix the order of the sum, or use integers.** When I summed the same 4,096 FP32 numbers in 1,000 orders I got 125 answers, up to 123 ulps apart. INT8 products into an integer gave one.
 
 ## Now build it
 

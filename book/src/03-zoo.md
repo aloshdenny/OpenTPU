@@ -6,7 +6,7 @@ There are dozens of AI chips: GPUs, TPUs, LPUs, wafer-scale engines, IPUs, NPUs.
 
 Any chip can be described, to a first approximation, by two numbers:
 
-- **Peak compute**, in operations per second. Chip makers count one multiply-accumulate as **two** operations, and so do we.
+- **Peak compute**, in operations per second. Chip makers count one multiply-accumulate as **two** operations, and so does this course.
 - **Memory bandwidth**, in bytes per second from off-chip memory (DRAM).
 
 And any piece of work by two more:
@@ -86,7 +86,7 @@ The lesson for a chip designer: **decide which half of inference you are buildin
 
 ## The zoo
 
-Now the tour. For each architecture, ask the two questions: where does the data live, and who decides what happens on each cycle?
+Now the tour. For each architecture I'll ask the two questions: where does the data live, and who decides what happens on each cycle?
 
 | | Data lives in | Scheduled by |
 |---|---|---|
@@ -136,7 +136,13 @@ Two further branches, briefly. **Neuromorphic** chips such as Intel's Loihi and 
 
 ## Where OpenTPU sits
 
-The rest of the course builds a TPU-style machine: systolic arrays fed from software-managed SRAM, INT8 first and then BF16. Like Groq's chip, it is scheduled entirely by its compiler. Nothing in it guesses, and every program's cycle count is known before it runs. Module 02's CPU, with its exact timing contract, already works this way. Part II explains why we want determinism and what it costs. Part IV builds the hardware.
+In the rest of the course you'll build a TPU-style machine: systolic arrays fed from software-managed SRAM, INT8 first and then BF16. Like Groq's chip, it is scheduled entirely by its compiler. Nothing in it guesses, and every program's cycle count is known before it runs. Module 02's CPU, with its exact timing contract, already works this way. Part II explains why I wanted determinism and what it costs. Part IV builds the hardware.
+
+## Rules of thumb
+
+- **Before you compare two chips, check how each one counts operations.** This course counts a MAC as two, the TPU paper counts it as one, and that alone moves TPU v1's ridge from about 2,700 op/B to 1,350.
+- **Before you add compute, decide which half of inference you are building for.** Decode sits at about 2 op/B in INT8, far left of every ridge. TPU v1 has 35 times the Haswell's compute and still loses to it at decode.
+- **Before you trust a peak figure, find the batch and the sparsity behind it.** TPU v1 needs prefill batches of at least 1,353 tokens to keep its 65,536 multipliers busy, and NVIDIA's listed INT8 and BF16 rates assume 2:4 sparsity, so the dense rates are half.
 
 ## Sources
 

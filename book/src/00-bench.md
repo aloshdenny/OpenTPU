@@ -1,6 +1,6 @@
 # 00 · The bench
 
-A chip starts life as text. You describe the hardware in a hardware description language (we use SystemVerilog), and a chain of tools turns that text into a picture: the polygons of metal and silicon a foundry prints onto a wafer. This chapter walks through that chain once, end to end, on the smallest useful circuit we can think of, a counter.
+A chip starts life as text. You describe the hardware in a hardware description language (this course uses SystemVerilog), and a chain of tools turns that text into a picture: the polygons of metal and silicon a foundry prints onto a wafer. In this chapter I'll walk you through that chain once, end to end, on the smallest useful circuit I could think of, a counter.
 
 ## Hardware is not a program
 
@@ -25,15 +25,19 @@ In SystemVerilog an `always_ff @(posedge clk)` block describes flip-flops, and t
 | Orchestrate | LibreLane | Run all of the above in order, with one config file |
 | Look | KLayout | View the final GDS |
 
-The process we target is SkyWater's open 130 nm process, **sky130**. Its whole design kit (the PDK) is public, which is why you can go from RTL to GDS on a laptop, and why Tiny Tapeout can put your design on a real chip.
+The process this course targets is SkyWater's open 130 nm process, **sky130**. Its whole design kit (the PDK) is public, which is why you can go from RTL to GDS on a laptop, and why Tiny Tapeout can put your design on a real chip.
 
 ## Why Nix
 
 Chip tools are sensitive to versions: a different OpenROAD can give different timing on the same design. `nix develop` gives everyone the exact same versions of every tool, pinned in `flake.lock`, on macOS and Linux alike. If the tests pass for you, they pass for everybody.
 
+When I started, I couldn't make sense of the tutorials or the Nix docs for setting up OpenROAD and OpenLane. Here it is one command: `nix develop`, and every tool in the table above is there.
+
 ## Slack
 
 At the end of `make harden` you will see a number called **worst setup slack**. The clock period is 20 ns. If the slowest path through your logic takes 6 ns, the slack is roughly 14 ns: you could run that much faster. Negative slack means the circuit is too slow for the clock, and the chip would compute wrong answers. From module 08 onward, setup slack is the number you will fight hardest for.
+
+So start reading it now, while the design is too small to go wrong. Note your counter's slack, then lower `CLOCK_PERIOD` until it goes negative, as the project README suggests. Better to find that edge on eight flip-flops than on a multiplier.
 
 ## Now build it
 
