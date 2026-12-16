@@ -5,8 +5,6 @@
   <em>Jensen Huang delivering the DGX-1, the first AI super computer to Elon Musk's OpenAI</em>
 </p>
 
-*as if building a CPU wasn't hard enough!*
-
 OpenTPU is a free, hands-on course in which you build an AI inference accelerator from a single gate up to a chip layout you could send to a fab.
 
 I have prepared 12 modules. Each module has a short chapter, a slide deck and a project. The project gives you stub RTL with `// TODO`s and a test suite. When the tests pass, you have built that part, and the next module builds on top of it.
