@@ -1,5 +1,10 @@
 # OpenTPU
 
+<p align="center">
+  <img src="img/dgx1.jpg" alt="Jensen Huang delivering the DGX-1 to OpenAI" width="600"><br>
+  <em>Jensen Huang delivering the DGX-1, the first AI super computer to Elon Musk's OpenAI</em>
+</p>
+
 *as if building a CPU wasn't hard enough!*
 
 OpenTPU is a free, hands-on course in which you build an AI inference accelerator from a single gate up to a chip layout you could send to a fab.
@@ -92,6 +97,11 @@ Every project's top level uses the [Tiny Tapeout](https://tinytapeout.com) pin i
 Issues and pull requests are welcome, especially fixes to the chapters and new tests. CI runs every project's tests against `hw/` on every push.
 
 ## Why I built OpenTPU
+
+<p align="center">
+  <img src="img/verified.jpg" alt="Me celebrating at my laptop after the accelerator's design verified" width="600"><br>
+  <em>The moment I had successfully verified my accelerator's design after months of being stuck in development hell. Pic credits: Jazeel, TinkerSpace</em>
+</p>
 
 I began curating OpenTPU as an open-source cousin to [SuperFloat](https://github.com/superfloat/superfloat), which has now moved to its own self-maintained repo.
 
