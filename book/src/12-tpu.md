@@ -9,7 +9,7 @@ So in this module I removed the CPU. In its place I put a **sequencer**: a count
 - a **vector unit** for the work that is not a matmul: residual adds, LayerNorm, softmax and GELU;
 - **VMEM**, a shared on-chip memory the vector unit works in.
 
-In the project you run the first block of GPT-2 small on it: attention and the MLP, over 32 tokens, in INT8. The output matches a NumPy model bit for bit. The run takes 990,400 cycles, known before it starts, with the four MXUs busy 92% of the time.
+In the project you run the first block of GPT-2 small on it: attention and the MLP, over 32 tokens, in INT8. The output matches a NumPy model bit for bit. The run takes 990,400 cycles, known before it starts, with the four MXUs busy 91% of the time.
 
 ## A list of timed instructions
 

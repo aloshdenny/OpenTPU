@@ -244,7 +244,7 @@ input chunks go to the MXU the DMA isn't writing
 
 ## 990,400 cycles
 
-MXUs 92% busy · DMA 91% · mover 50% · vector unit 5%
+MXUs 91% busy · DMA 91% · mover 50% · vector unit 5%
 
 known before it runs
 

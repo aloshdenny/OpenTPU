@@ -8,7 +8,7 @@ Module 11's CPU kept its MXU busy 38% of the time: building each MXU instruction
 - a **mover** that copies rows on chip, broadcasts them to every MXU, and transposes N × N blocks;
 - a **vector unit** for what is not a matmul: the residual add, LayerNorm, softmax and a 256-entry table for GELU.
 
-The tests run the first block of GPT-2 small (attention and MLP, 32 tokens) in INT8, with fixed-point LayerNorm and softmax. Its output must match NumPy bit for bit, and the run must take exactly 990,400 cycles, with the four MXUs busy 92% of the time.
+The tests run the first block of GPT-2 small (attention and MLP, 32 tokens) in INT8, with fixed-point LayerNorm and softmax. Its output must match NumPy bit for bit, and the run must take exactly 990,400 cycles, with the four MXUs busy 91% of the time.
 
 `make check P=12` runs 25 tests:
 

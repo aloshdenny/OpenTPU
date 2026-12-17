@@ -131,7 +131,7 @@ From here on every module produces a block that the next module instantiates.
 **12. The TPU core: several MXUs** (3 to 4 evenings)
 - Module 11 showed that a CPU cannot issue fast enough to keep even one MXU busy, so the CPU goes. A sequencer reads 128-bit instructions that each carry their own issue delay, and feeds M MXUs, a DMA channel, an on-chip mover (with broadcast and transpose) and a vector unit (residual add, LayerNorm, causal softmax, a 256-entry table), around a shared on-chip SRAM.
 - Bandwidth vs compute and arithmetic intensity, and how to keep every MXU busy every cycle: prefetch, double buffering, port conflicts. A greedy list scheduler against the timing rules.
-- Project: `tpu.sv` (parameterised as MXUs × N), `mover.sv` and `vpu.sv`. It runs GPT-2 small's first block (attention and MLP, 32 tokens) at INT8 with fixed-point LayerNorm and softmax, bit-exact against NumPy, in exactly 990,400 cycles, with the MXUs 92% busy. A plot of every unit's utilisation over the run. Several cores, each with its own schedule, are left as an exercise.
+- Project: `tpu.sv` (parameterised as MXUs × N), `mover.sv` and `vpu.sv`. It runs GPT-2 small's first block (attention and MLP, 32 tokens) at INT8 with fixed-point LayerNorm and softmax, bit-exact against NumPy, in exactly 990,400 cycles, with the MXUs 91% busy. A plot of every unit's utilisation over the run. Several cores, each with its own schedule, are left as an exercise.
 
 ### Part V: Software and silicon
 
