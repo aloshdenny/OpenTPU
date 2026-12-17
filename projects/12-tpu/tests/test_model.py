@@ -145,7 +145,7 @@ def test_the_mini_block_on_the_model(blocks):
     r = g.run(words, img, cfg)
     assert not r.hazards and not r.err
     assert (lay.output(r.main) == gpt2.reference(d)["y"]).all()
-    assert r.cycles == 9112
+    assert r.cycles == 9278
     # Nothing in the core looks at the data: any input takes as long.
     d2 = dict(d, x=np.random.default_rng(4).integers(-128, 128, size=d["x"].shape))
     r2 = g.run(words, lay.main_image(d2), cfg)
@@ -171,6 +171,6 @@ def test_gpt2_block0_on_the_model(blocks):
     r = g.run(words, img, cfg, busy_trace=True)
     assert not r.hazards and not r.err
     assert (lay.output(r.main) == gpt2.reference(d)["y"]).all()
-    assert r.cycles == 988154
+    assert r.cycles == 990400
     busy = sum(b for _, b in r.busy["MXU"]) / cfg.m / r.cycles
     assert busy > 0.9, f"the MXUs are busy {busy:.0%} of the time"

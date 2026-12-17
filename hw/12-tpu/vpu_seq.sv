@@ -52,12 +52,14 @@ module div31 (
     logic [32:0] rem;
     logic [31:0] dv;
     logic [4:0]  i;
+    logic        dz;           // the divisor is 0
     wire  [32:0] rem2 = {rem[31:0], dd[30]};
 
     always_ff @(posedge clk) begin
         if (start) begin
             dd  <= dividend;
             dv  <= divisor;
+            dz  <= divisor == 32'd0;
             rem <= '0;
             qq  <= '0;
             i   <= 5'd31;
@@ -73,7 +75,7 @@ module div31 (
             i  <= i - 5'd1;
         end
     end
-    assign q = dv == 32'd0 ? 31'd0 : qq;
+    assign q = dz ? 31'd0 : qq;
 endmodule
 
 `default_nettype wire

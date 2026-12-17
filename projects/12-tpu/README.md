@@ -8,7 +8,7 @@ Module 11's CPU kept its MXU busy 38% of the time: building each MXU instruction
 - a **mover** that copies rows on chip, broadcasts them to every MXU, and transposes N × N blocks;
 - a **vector unit** for what is not a matmul: the residual add, LayerNorm, softmax and a 256-entry table for GELU.
 
-The tests run the first block of GPT-2 small (attention and MLP, 32 tokens) in INT8, with fixed-point LayerNorm and softmax. Its output must match NumPy bit for bit, and the run must take exactly 988,154 cycles, with the four MXUs busy 92% of the time.
+The tests run the first block of GPT-2 small (attention and MLP, 32 tokens) in INT8, with fixed-point LayerNorm and softmax. Its output must match NumPy bit for bit, and the run must take exactly 990,400 cycles, with the four MXUs busy 92% of the time.
 
 `make check P=12` runs 25 tests:
 
@@ -75,23 +75,23 @@ make check P=12 BENCH=gpt2 SIM=verilator
 make harden P=12 FLOW=tpu2
 ```
 
-This hardens a small core: two MXUs at N = 4, 8 rows of W, 16 of A and C, 32 rows of VMEM, at a 30 ns clock. It takes about three and a half hours, and ends with an error: the flow treats its hold violations as fatal, after the GDS is written and DRC and LVS have passed. The chapter explains them. Compare it with module 11's `core4`: what did the second MXU cost, and what did the vector unit cost?
+This hardens a small core: two MXUs at N = 4, 8 rows of W, 16 of A and C, 32 rows of VMEM, at a 30 ns clock. It takes about three and a half hours. It meets setup, hold and capacitance at all nine corners, with DRC, LVS and antenna clean, and misses the slew limit on three nets at the slow corner, by up to 0.08 ns. The chapter tells what it took to get there. Compare it with module 11's `core4`: what did the second MXU cost, and what did the vector unit cost?
 
 ## Questions to answer
 
 1. The DMA channel and the MXUs are both about 90% busy. Work out why: how many weight rows does the block need, how many multiply-adds, and what does that give at one row per edge and 4 × 64 MACs per edge? What happens to each with 64 tokens instead of 32?
 2. The constant tile turns a bias into an extra row of the weight matrix: `bias = 127 · Σ w + w_last`. Why is that exact, and why does it need two weights rather than one?
-3. `NORM` takes 2nt + 54 edges per group, and most of that is waiting for the square root and the division. How would you keep the vector unit busy during those edges without changing their timing?
+3. `NORM` takes 2nt + 59 edges per group, and most of that is waiting for the square root and the division. How would you keep the vector unit busy during those edges without changing their timing?
 4. Softmax masks key j for query q when j > q. Where in `vpu.sv` is that done, and what would change for a block that sees all 32 tokens at once (an encoder)?
 5. `golden.run()` checks every rule, but the hardware only checks one. Write a program that breaks a different rule and gets a wrong answer with `err` still 0. Why is that the right trade for a chip with a compiler?
 6. Attention takes about 35,000 cycles and leaves the MXUs mostly idle (the plot in the chapter shows it). Where do those cycles go, and what schedule would hide them under the MLP of another block?
 
 ## Going further
 
-- Beat 988,154 cycles. `gpt2.program()` is a hand-written schedule. Module 13 builds a compiler for this, but the obvious wins are reachable now: overlap attention with the projection, or start LayerNorm 2 while the projection's last groups finish.
+- Beat 990,400 cycles. `gpt2.program()` is a hand-written schedule. Module 13 builds a compiler for this, but the obvious wins are reachable now: overlap attention with the projection, or start LayerNorm 2 while the projection's last groups finish.
 - Run the whole of GPT-2 small: 12 blocks, the embedding and the final LayerNorm. The weights do not fit on chip: that is the DMA's job.
 - Put two cores side by side, each with its own schedule, and split the heads between them. What do they share?
-- Meet 30 ns at the slow corner. The worst path runs through a lane's multiplier in the vector unit: add a register after it, move `NORM`'s and `SOFTMAX`'s writes one edge later in `golden.py`, and harden again.
+- Fix the last three slew violations. They are on nets that routing makes about 2.5 times longer than the estimate before it. Find out why, and fix them in the floorplan, the placement or the RTL, not with a bigger margin.
 - Make the vector unit's `NORM` pipelined, so a new group starts every nt edges. How much smaller is `LN`'s gap in the plot?
 
 Stuck? The reference solution is in [`hw/12-tpu`](../../hw/12-tpu).

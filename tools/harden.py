@@ -15,8 +15,13 @@ RTL files from earlier modules' reference solutions, as globs from the
 repository root (module 07 hardens module 06's FIFO this way). A flow may
 also name "pins": a LibreLane pin-order file in its flow/ folder, which
 fixes the side each port sits on (module 10 puts the clock alone on one side).
+And it may name "pnr_sdc": an SDC in its flow/ folder that place and route
+uses instead of LibreLane's base.sdc. Signoff still checks base.sdc (left
+alone, LibreLane would sign off with the pnr_sdc too), so a pnr_sdc may only
+ask for more, never less (module 12 asks for more hold on its inputs).
 """
 import argparse
+import importlib.util
 import json
 import subprocess
 import sys
@@ -132,6 +137,11 @@ def run_flow(project: str, impl="src", flow=None, overrides=None, tag=None, quie
     pins = own.pop("pins", None)
     if pins:
         own["IO_PIN_ORDER_CFG"] = str(proj / "flow" / pins)
+    pnr_sdc = own.pop("pnr_sdc", None)
+    if pnr_sdc:
+        own["PNR_SDC_FILE"] = str(proj / "flow" / pnr_sdc)
+        librelane = Path(importlib.util.find_spec("librelane").origin).parent
+        own["SIGNOFF_SDC_FILE"] = str(librelane / "scripts" / "base.sdc")
     cfg = dict(DEFAULTS)
     cfg.update(own)
     # A flow's own excluded cells add to the course-wide ones.

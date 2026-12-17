@@ -122,7 +122,7 @@ div31: 31 edges, one bit each
 
 pass 2: y = round(16 · (x − mean) / std)
 
-2nt + 54 edges a token: slow, simple, 5% of the work
+2nt + 59 edges a token: slow, simple, 5% of the work
 
 ---
 
@@ -242,7 +242,7 @@ input chunks go to the MXU the DMA isn't writing
 
 ---
 
-## 988,154 cycles
+## 990,400 cycles
 
 MXUs 92% busy · DMA 91% · mover 50% · vector unit 5%
 

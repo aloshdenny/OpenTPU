@@ -9,7 +9,7 @@ So in this module I removed the CPU. In its place I put a **sequencer**: a count
 - a **vector unit** for the work that is not a matmul: residual adds, LayerNorm, softmax and GELU;
 - **VMEM**, a shared on-chip memory the vector unit works in.
 
-In the project you run the first block of GPT-2 small on it: attention and the MLP, over 32 tokens, in INT8. The output matches a NumPy model bit for bit. The run takes 988,154 cycles, known before it starts, with the four MXUs busy 92% of the time.
+In the project you run the first block of GPT-2 small on it: attention and the MLP, over 32 tokens, in INT8. The output matches a NumPy model bit for bit. The run takes 990,400 cycles, known before it starts, with the four MXUs busy 92% of the time.
 
 ## A list of timed instructions
 
@@ -60,11 +60,13 @@ I store a tensor of T tokens by C columns in **tiles** of N columns: token i of 
 
 | Op | What it does | Edges |
 |---|---|---|
-| `ADD` | `sat8((a·α + b·β + round) >> shift)`, lane by lane: the residual add, with each input's own scale | count + 1 |
-| `LUT` | `table[x & 0xFF]`: any function of one INT8, here GELU | count + 1 |
+| `ADD` | `sat8((a·α + b·β + round) >> shift)`, lane by lane: the residual add, with each input's own scale | count + 4 |
+| `LUT` | `table[x & 0xFF]`: any function of one INT8, here GELU | count + 4 |
 | `LOADT` | fills the 256-entry table from VMEM | 256/N + 1 |
-| `NORM` | LayerNorm without its weights, one token per group | count · (2nt + 54) |
-| `SOFTMAX` | causal softmax, one query per group | count · (3nt + 33) |
+| `NORM` | LayerNorm without its weights, one token per group | count · (2nt + 59) |
+| `SOFTMAX` | causal softmax, one query per group | count · (3nt + 38) |
+
+Every row is registered as it arrives from VMEM, then goes through two pipeline registers, so it is written four edges after it is read. The first register gives the wire across the die an edge of its own, and the other two keep each path from a read to a write down to one multiplier. The slow corner needs both (see Results).
 
 `NORM` and `SOFTMAX` work on **groups**: the nt rows that hold one token, one per tile. `NORM` reads them once to sum x and x², then computes the standard deviation. It uses an integer square root (`isqrt40`, 20 edges) and a division (`div31`, 31 edges), each one bit per edge. Then it reads the rows again and writes
 
@@ -82,7 +84,7 @@ p   = (e · inv + 2^23) >> 24
 
 The logits arrive in 1/16 units, so the exponential is a 256-entry table in hardware. Key j is masked for query q when j > q: a token sees only itself and the tokens before it. Each row of p sums to about 127.
 
-I kept both slow and simple. One group takes 54 edges of waiting for two one-bit-an-edge units, and that is fine: the vector unit does 5% of the block's work. The cost shows in the plot below as two short gaps.
+I kept both slow and simple. One group takes 56 edges of waiting for two one-bit-an-edge units, and that is fine: the vector unit does 5% of the block's work. The cost shows in the plot below as two short gaps.
 
 ## The rules
 
@@ -168,31 +170,48 @@ The units are small. The mover is a counter, an address adder and an N × N buff
 
 | | `tpu2` | `core4` |
 |---|---|---|
-| Clock | 30 ns; the worst path needs 26.2 ns at the typical corner | 30 ns; 25.9 ns |
-| Cells | 291,660, of which 87,604 are repair buffers | 78,026, of which 23,155 |
-| Cell area after synthesis | 1,476,565 µm² | 444,146 µm² |
-| Cell area after repair | 2,137,370 µm² | 604,114 µm² |
+| Clock | 30 ns; the worst path needs 18.0 ns at the typical corner, 28.8 ns at the slow one | 30 ns; the worst path needs 25.9 ns |
+| Cells | 297,365, of which 92,797 are repair buffers | 78,026, of which 23,155 |
+| Cell area after synthesis | 1,488,865 µm² | 444,146 µm² |
+| Cell area after repair | 2,158,530 µm² | 604,114 µm² |
 | Die | 5.0 mm², at 30% utilisation | 1.15 mm², at 40% |
-| Wire | 8.6 m | 1.9 m |
+| Wire | 8.1 m | 1.9 m |
 | DRC, LVS, antenna | 0, 0, 0 | 0, 0, 0 |
-| Power, vectorless, typical corner | 42 mW | 17 mW |
+| Violations | slew only: 3 nets at the slow corner, up to 0.08 ns over | slew only: 1 net at the slow corner, 0.1 ns over |
+| Power, vectorless, typical corner | 47 mW | 17 mW |
 
 Where the area goes, after synthesis:
 
 | Part | Area | Share |
 |---|---|---|
-| The two MXUs | 825,000 µm² | 56% |
-| The vector unit, with its square root, divider and exponential tables | 524,000 µm² | 35% |
+| The two MXUs | 847,000 µm² | 57% |
+| The vector unit, with its square root, divider and exponential tables | 518,000 µm² | 35% |
 | VMEM, the sequencer and the routing between units | 109,000 µm² | 7% |
-| The mover and the DMA channel | 19,000 µm² | 1% |
+| The mover and the DMA channel | 15,000 µm² | 1% |
 
-**The vector unit is bigger than an MXU, and it does 5% of the work.** Two things make it big. Its 256-entry table is 2,048 flip-flops, each lane's read of it is a 256-way multiplexer, and in a real chip that table would be a small SRAM. Each lane also has a 26 × 32-bit multiplier for `NORM` and `SOFTMAX`. The first version had 64-bit arithmetic everywhere, as golden.py does, and was 87,000 cells against 59,000 now. Sizing each product to its operands, and sharing one multiplier between the operations that never run together, kept the arithmetic bit-exact and made the unit a third smaller. The sequencer, which replaced module 11's CPU, is too small to show.
+**The vector unit is more than half the size of the two MXUs, and it does 5% of the work.** Two things make it big. Its 256-entry table is 2,048 flip-flops, each lane's read of it is a 256-way multiplexer, and in a real chip that table would be a small SRAM. Each lane also has a 26 × 32-bit multiplier for `NORM` and `SOFTMAX`. The first version had 64-bit arithmetic everywhere, as golden.py does. Sizing each product to its operands, and sharing one multiplier between the operations that never run together, kept the arithmetic bit-exact and made the unit a third smaller. The sequencer, which replaced module 11's CPU, is too small to show.
 
-The first run, at module 11's 40% utilisation, failed in global routing: the vector unit's multipliers packed too many wires into the lowest metal layers. At 30% it routes with no violations.
+Getting to that table took several runs of about four hours each. The first, at module 11's 40% utilisation, failed in global routing: the vector unit's multipliers packed too many wires into the lowest metal layers. At 30% it routed, and met 30 ns only at the typical corner. At the slow corner (100 °C, 1.60 V) the worst path missed by 19.8 ns. It went from a VMEM read, across the die, through a lane's multiplier, the shift and the saturation, to the write port, all on one edge. That is why each row now gets a register as it arrives and two more on the way to the write, so it is written four edges after it is read, and why golden.py and the cycle count changed with it.
 
-The 30 ns clock is met at the typical corner only. At the slow corner (100 °C, 1.60 V) the worst path misses by 19.8 ns. It runs from a VMEM read register through a lane's multiplier, the 64-bit shift and the saturation to the write port, all in one cycle. The fix is a pipeline register after the multiplier, which moves every `NORM` and `SOFTMAX` write one edge later: the timing in golden.py changes with it. The few hold violations are on paths from the input pins, whose timing the flow can only guess, and by 0.02 ns on internal paths at the fast corner. Because of them, LibreLane ends the run with an error, after it has written the GDS and passed DRC and LVS.
+That left two paths at the slow corner, neither of them in the arithmetic itself. The logic that decides an op's last edge waited for the op's flags, and those flags reach every lane, so they arrive late. Now the lengths are worked out once, at issue, into registers of their own. And `LUT` looked up its table on the register that also feeds the multipliers, 32 lookups of load on it. Now it looks up on the way in, into a register of its own.
 
-The flow's power, 42 mW at the typical corner, has the same caveat as module 11's: it is estimated without a simulation trace.
+The rest was the flow, not the design:
+- **Hold.** Before routing, the resizer estimates the clock tree's delay, and the routed tree came out about a fifth slower: 1.5 ns at the slow corner. The paths from the input pins came out short of hold. So `flow/tpu2_pnr.sdc`, the constraints that place and route use, lets the inputs change 3 ns earlier than the signoff constraints do, and the hold buffers leave room for it. LibreLane then signed off with those constraints too, and reported a hold failure that was my own allowance. Unless `SIGNOFF_SDC_FILE` is set, it signs off with `PNR_SDC_FILE`. `tools/harden.py` now sets it to LibreLane's base.sdc.
+- **Slew.** At first nearly all of the slew violations were on nets driven by the weakest NOR-type cells: `a211oi_1`, `nor4_1`, `o41ai_1` and the like. They stack three or four transistors in series, and at the slow corner they cannot drive 100 µm of wire. The flow excludes 38 of them; the design had used about 250 of them. Three nets are still over, all at the slow corner and all driven by `a21oi_2`s, by up to 0.08 ns: 0.83 ns against the 0.75 ns limit at worst. Two are the same net in two lanes of the exponential table. On the two I checked, the resizer estimates 9 to 11 fF of wire before routing; routed, they have 24 to 28 fF, because the router does not take the path the estimate assumes. So no margin catches them reliably. I tried a second pass of the repair after global routing: it fixed another 1,078 nets that were over its target, but not the worst of these, and a new net went over by 0.01 ns. I have left them as an exercise.
+- **Capacitance.** One violation, on the wire from the clock pin to the first clock buffer: the same kind of net as `core4`'s three slew violations. `CTS_CLK_MAX_WIRE_LENGTH` makes clock tree synthesis buffer that wire too.
+
+The flow's power, 47 mW at the typical corner, has the same caveat as module 11's: it is estimated without a simulation trace.
+
+## Rules of thumb
+
+These are the ones this module taught me. Keep them in mind before you start the project.
+
+- **Before you put arithmetic between a read and a write, give the wire its own edge.** When I first hardened `tpu2`, the worst path at the slow corner missed by 19.8 ns: a VMEM read crossed the die, went through a multiplier, a shift and a saturation, and was written on the same edge. A register for the wire and two for the arithmetic fixed it, for three edges on every op.
+- **Before you let control wait for a flag, count what else the flag drives.** When I pipelined the vector unit, a path still missed at the slow corner in the logic that decides an op's last edge. It waited for the op's flags, which reach every lane. Working the lengths out once, at issue, took it off the path.
+- **Before you trust hold slack from before routing, allow for the clock tree you have not routed yet.** When I routed `tpu2`, the clock reached the first registers about a fifth later than the resizer had estimated, 1.5 ns at the slow corner, and every input path came out short of hold.
+- **Before you read a failing signoff, check which constraints it checked.** When LibreLane reported `tpu2` 0.93 ns short of hold at the slow corner, it was checking the extra 3 ns I had asked place and route for, not the real constraints. Against those, the slow corner had 0.74 ns to spare.
+- **Before you raise a margin to fix slew, look at the cells that drive the failing nets.** When I had 13 nets over the slew limit, every driver was a NOR-type cell, nearly all of them the weakest size, with up to four transistors in series. Leaving those cells out fixed it at almost no cost. Raising the resizer's margin to 50% after placement only ran the server out of memory, at 49 GB.
+- **Before you spend another run on the last few violations, compare each net's estimated wire with its routed wire.** When `tpu2` had three slew violations left, the estimate before routing gave their nets 9 to 11 fF of wire, and routing gave them 24 to 28 fF. A second repair pass fixed another 1,078 nets but not the worst of these. A margin cannot find a detour the estimate does not see.
 
 ## Now build it
 

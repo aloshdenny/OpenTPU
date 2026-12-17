@@ -47,13 +47,13 @@ Timing, for an instruction issued on edge g (R = rows or count):
            g+2+j; free on g+R+1
   MOVE     row j read on g+1+j, written on g+2+j; free on g+R.
            transpose: rows read on g+1+j, written on g+N+3+j; free on g+2N+1
-  VPU      ADD, LUT: row r read on g+1+r, written on g+2+r; free on g+R+1.
+  VPU      ADD, LUT: row r read on g+1+r, written on g+5+r; free on g+R+4.
            LOADT: row r read on g+1+r; free on g+256/N+1.
            NORM, SOFTMAX: group q starts on S = g + q*L and its row t is
-             NORM     read on S+1+t and S+nt+54+t, written on S+nt+55+t;
-                      L = 2nt+54
-             SOFTMAX  read on S+1+t, S+nt+1+t and S+2nt+33+t, written on
-                      S+2nt+34+t; L = 3nt+33
+             NORM     read on S+1+t and S+nt+56+t, written on S+nt+60+t;
+                      L = 2nt+59
+             SOFTMAX  read on S+1+t, S+nt+2+t and S+2nt+35+t, written on
+                      S+2nt+39+t; L = 3nt+38
            free on g + count*L
 
 A unit that gets an instruction before it is free drops it and sets err.
@@ -117,10 +117,26 @@ VPU_NAMES = {ADD: "ADD", LUT: "LUT", LOADT: "LOADT", NORM: "NORM", SOFTMAX: "SOF
 # The vector unit's two sequential helpers, one result bit per edge.
 ISQRT_STEPS = 20   # isqrt of a value below 2^40
 DIV_STEPS = 31     # a dividend below 2^31
-# Where a group's last pass starts, counted from edge S + nt (NORM) or
-# S + 2nt (SOFTMAX), S being the edge the group starts on:
-NORM_GAP = 2 + ISQRT_STEPS + 1 + DIV_STEPS   # 54
-SOFT_GAP = 2 + DIV_STEPS                     # 33
+# A row is written VPU_PIPE edges after its data is here, the edge after it
+# is read: one edge in the register at the unit's input, two in the write
+# pipeline.
+VPU_PIPE = 3
+# Where a group's later passes start, counted from S + nt (NORM's second
+# pass, SOFTMAX's second) or S + 2nt (SOFTMAX's third), S being the edge
+# the group starts on. Each waits for what the pass before it works out.
+# The register at the unit's input delays a pass's sums and the next pass's
+# data alike, so it moves none of these.
+SOFT_P2 = 2              # the last row's max: registered, then added in
+NORM_GAP = (2            # the last row's sums: registered, then added in
+            + 1          # d*s2 - s1^2 registered
+            + 1 + ISQRT_STEPS
+            + 1 + DIV_STEPS
+            + 1          # inv registered in each lane
+            - 1)         # inv is needed an edge after the row's data   # 56
+SOFT_GAP = (SOFT_P2 - 1 + 2   # the sum of the second pass
+            + 1 + DIV_STEPS
+            + 1                # inv registered in each lane
+            - 1)                                                        # 35
 
 EXP = [round(2 ** 15 * math.exp(-j / 16)) for j in range(256)]
 
@@ -328,13 +344,13 @@ class Machine:
         if u == VPU:
             op, cnt = ins["op"], ins["count"]
             if op in (ADD, LUT):
-                return cnt + 1 if cnt else 0
+                return cnt + 1 + VPU_PIPE if cnt else 0
             if op == LOADT:
                 return 256 // c.n + 1
             if op == NORM:
-                return cnt * (2 * ins["nt"] + NORM_GAP)
+                return cnt * (2 * ins["nt"] + NORM_GAP + VPU_PIPE)
             if op == SOFTMAX:
-                return cnt * (3 * ins["nt"] + SOFT_GAP)
+                return cnt * (3 * ins["nt"] + SOFT_GAP + VPU_PIPE)
         return 0
 
     def _ks(self, k):
@@ -388,7 +404,7 @@ class Machine:
                     t = np.arange(256 // n)
                     out.append(("T", t, np.full(len(t), 2), False, None))
                     out.append(("T", t, np.full(len(t), cnt + 1), False, None))
-                out.append(("V", ins["dst"] + r, 2 + r, True, None))
+                out.append(("V", ins["dst"] + r, 2 + VPU_PIPE + r, True, None))
             elif op == LOADT:
                 t = np.arange(256 // n)
                 out.append(("V", ins["a"] + t, 1 + t, False, None))
@@ -400,13 +416,13 @@ class Machine:
                 rows_a = ins["a"] + t * st + q
                 rows_d = ins["dst"] + t * st + q
                 if op == NORM:
-                    s = q * (2 * nt + NORM_GAP)
+                    s = q * (2 * nt + NORM_GAP + VPU_PIPE)
                     passes = [1, nt + NORM_GAP]
-                    wr = nt + NORM_GAP + 1
+                    wr = nt + NORM_GAP + 1 + VPU_PIPE
                 else:
-                    s = q * (3 * nt + SOFT_GAP)
-                    passes = [1, nt + 1, 2 * nt + SOFT_GAP]
-                    wr = 2 * nt + SOFT_GAP + 1
+                    s = q * (3 * nt + SOFT_GAP + VPU_PIPE)
+                    passes = [1, nt + SOFT_P2, 2 * nt + SOFT_GAP]
+                    wr = 2 * nt + SOFT_GAP + 1 + VPU_PIPE
                 for p in passes:
                     out.append(("V", rows_a, s + p + t, False, None))
                 out.append(("V", rows_d, s + wr + t, True, None))
